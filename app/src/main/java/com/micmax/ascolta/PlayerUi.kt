@@ -113,8 +113,19 @@ fun MainActivity.openPlayer() {
     var lastKey = ""; var lines: List<Lyrics.Line> = emptyList(); var lineViews: List<TextView> = emptyList(); var activeLine = -2
     var dragging = false; var draggingVol = false; var showLyrics = false; var lyricsLoaded = false
     fun station(): RadioStation? = if (active == "exo" && ctl?.currentMediaItem?.mediaId?.startsWith("radio:") == true) lastStation() else null
-    fun updateHeart() { val s = station(); heart.visibility = if (s != null) View.VISIBLE else View.GONE; if (s != null) heart.setImageResource(if (repo.favoriteStations().any { it.id == s.id }) R.drawable.ic_heart_on else R.drawable.ic_heart) }
-    heart.setOnClickListener { station()?.let { s -> val on = repo.toggleFavorite(s); toast(if (on) "⭐ Radio preferita" else "Tolta dai preferiti"); updateHeart(); refreshRadio?.invoke(); refreshHome?.invoke() } }
+    fun updateHeart() {
+        val s = station()
+        when {
+            s != null -> { heart.visibility = View.VISIBLE; heart.contentDescription = "Radio preferita"; heart.setImageResource(if (repo.favoriteStations().any { it.id == s.id }) R.drawable.ic_heart_on else R.drawable.ic_heart) }
+            active == "web" -> { heart.visibility = View.VISIBLE; heart.contentDescription = "Mi piace"; heart.setImageResource(if (webState.liked == true) R.drawable.ic_heart_on else R.drawable.ic_heart) }
+            else -> heart.visibility = View.GONE
+        }
+    }
+    heart.setOnClickListener {
+        val s = station()
+        if (s != null) { val on = repo.toggleFavorite(s); toast(if (on) "⭐ Radio preferita" else "Tolta dai preferiti"); updateHeart(); refreshRadio?.invoke(); refreshHome?.invoke() }
+        else if (active == "web") musicCommand("like")
+    }
 
     lateinit var loadLyrics: (String, String, Long) -> Unit
     fun pill(text: String, f: () -> Unit) = TextView(this).apply {
@@ -134,12 +145,24 @@ fun MainActivity.openPlayer() {
                     buildChips()
                 }.show()
             })
-        } else chips.addView(pill(if (showLyrics) "📝 Nascondi il testo" else "📝 Testo") {
-            showLyrics = !showLyrics
-            if (showLyrics && !lyricsLoaded) nowInfo()?.let { loadLyrics(it.first, it.second, webState.durMs / 1000) }
-            lyricsBox.visibility = if (showLyrics && lyricsLoaded) View.VISIBLE else View.GONE
-            buildChips()
-        })
+        } else {
+            chips.addView(pill(if (webState.liked == true) "❤️ Mi piace" else "🤍 Mi piace") { musicCommand("like") })
+            chips.addView(pill(if (webState.shuffle == true) "🔀 Casuale ✓" else "🔀 Casuale") { musicCommand("shuffle") })
+            chips.addView(pill(when (webState.repeat) { "one" -> "🔁 Ripeti uno"; "all" -> "🔁 Ripeti tutti"; else -> "🔁 Ripeti" }) { musicCommand("repeat") })
+            chips.addView(pill("📋 Coda") { musicCommand("queue"); openMusicUrl(webState.url.ifBlank { musicUrl }) })
+            chips.addView(pill("📻 Radio") {
+                val url = MusicLinks.radioUrl(webState.videoId)
+                if (url != null) openMusicUrl(url) else musicCommand("radio")
+            })
+            chips.addView(pill("📌 Fissa") { pinCurrentMusic() })
+            chips.addView(pill("↗ Condividi") { shareCurrentMusic() })
+            chips.addView(pill(if (showLyrics) "📝 Nascondi il testo" else "📝 Testo") {
+                showLyrics = !showLyrics
+                if (showLyrics && !lyricsLoaded) nowInfo()?.let { loadLyrics(it.first, it.second, webState.durMs / 1000) }
+                lyricsBox.visibility = if (showLyrics && lyricsLoaded) View.VISIBLE else View.GONE
+                buildChips()
+            })
+        }
         chips.addView(pill(if (sleepAt > 0) "⏲ ${((sleepAt - System.currentTimeMillis()) / 60000 + 1)} min" else "⏲ Timer") {
             val opts = mutableListOf("15 minuti" to 15, "30 minuti" to 30, "45 minuti" to 45, "1 ora" to 60, "1 ora e mezza" to 90)
             val dur = ctl?.duration ?: C.TIME_UNSET
@@ -147,7 +170,7 @@ fun MainActivity.openPlayer() {
             if (sleepAt > 0) opts += "Spegni il timer" to 0
             MaterialAlertDialogBuilder(this).setTitle("Timer del sonno").setItems(opts.map { it.first }.toTypedArray()) { _, w -> setSleep(opts[w].second); buildChips() }.show()
         })
-        chips.addView(pill("📋 Coda") { openQueue() })
+        if (active == "exo") chips.addView(pill("📋 Coda") { openQueue() })
     }
 
     loadLyrics = { t: String, a: String, durSec: Long ->
@@ -175,7 +198,7 @@ fun MainActivity.openPlayer() {
     fun tick() {
         val info = nowInfo() ?: run { pop(); return }
         val web = active == "web"
-        val key = info.first + "|" + info.second + "|" + active
+        val key = info.first + "|" + info.second + "|" + active + "|" + webState.liked + "|" + webState.shuffle + "|" + webState.repeat
         if (key != lastKey) {
             lastKey = key
             title.text = info.first; sub.text = info.second
@@ -280,6 +303,20 @@ fun MainActivity.openSettings() {
             listRow(body, "⬇", if (auto) "Scarico le puntate nuove col wifi: sì" else "Scarico le puntate nuove col wifi: no", "Le ultime puntate dei podcast che segui, solo col wifi e la batteria non scarica") { PodcastAuto.setEnabled(this, !auto); render() }
             val clean = PodcastAuto.cleanup(this)
             listRow(body, "🧹", if (clean) "Tolgo le puntate ascoltate: sì" else "Tolgo le puntate ascoltate: no", "Libera spazio dai file già ascoltati") { PodcastAuto.setCleanup(this, !clean); render() }
+            sectionLabel(body, "MUSICA")
+            val ad = MusicStore.adStats(this)
+            listRow(body, "📺", "Pubblicità saltate: ${ad.count}", "Tempo risparmiato stimato ${clockText(ad.savedSec * 1000)} · ultimo segnale: ${ad.lastSignal.ifBlank { "—" }}") {
+                MaterialAlertDialogBuilder(this).setTitle("Statistiche pubblicità")
+                    .setMessage("Azzerare il contatore delle pubblicità saltate?")
+                    .setPositiveButton("Azzera") { _, _ -> MusicStore.clearAdStats(this); render() }
+                    .setNegativeButton("Annulla", null).show()
+            }
+            listRow(body, "🕘", "Cronologia ricerche musica", if (MusicStore.searches(this).isEmpty()) "Vuota" else "${MusicStore.searches(this).size} ricerche salvate sul telefono") {
+                if (MusicStore.searches(this).isNotEmpty()) MaterialAlertDialogBuilder(this).setTitle("Cronologia ricerche")
+                    .setMessage("Cancellare le ricerche di musica salvate?")
+                    .setPositiveButton("Cancella") { _, _ -> MusicStore.clearSearches(this); refreshMusic?.invoke(); render() }
+                    .setNegativeButton("Annulla", null).show()
+            }
             sectionLabel(body, "RADIO")
             listRow(body, "⏰", "Sveglia con la radio", if (RadioAlarm.enabled(this)) "Accesa · %02d:%02d".format(RadioAlarm.hour(this), RadioAlarm.minute(this)) else "Spenta") { openRadioAlarm() }
             sectionLabel(body, "I MIEI DATI")
@@ -287,7 +324,7 @@ fun MainActivity.openSettings() {
             listRow(body, "📥", "Importa da un file", "Un file di Ascolta (.json) oppure un elenco di podcast (OPML)") { importFile() }
             listRow(body, "🎙", "Esporta i podcast (OPML)", "Il formato che capiscono tutte le app di podcast") { shareFile("podcast.opml", "text/x-opml", Opml.build(repo.subscriptions())) }
             sectionLabel(body, "INFO")
-            hintLabel(body, "Podcast: elenco di Apple Podcasts. Radio: radio-browser.info. Testi delle canzoni: LRCLIB. La musica è la pagina di YouTube Music: se la pagina cambia, qualche tasto del lettore può smettere di funzionare.")
+            hintLabel(body, "Podcast: elenco di Apple Podcasts. Radio: radio-browser.info. Testi delle canzoni: LRCLIB. La musica è la pagina di YouTube Music: se la pagina cambia, qualche tasto del lettore può smettere di funzionare. Ricerche, brani recenti, fissati e statistiche restano sul telefono.")
         }
         scr.refresh = { render() }
         render()
