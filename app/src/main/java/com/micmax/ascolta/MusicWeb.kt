@@ -75,7 +75,7 @@ object MusicWeb {
 
     /**
      * I comandi che il lettore manda alla pagina: play, pause, toggle, next, prev, seek (millisecondi),
-     * like, shuffle, repeat, queue, radio, duck (1 abbassa il volume, 0 lo rimette), volume (0-100).
+     * like, shuffle, repeat, queue, radio, volume (0-100).
      */
     fun command(cmd: String, value: Long = 0) = "window.__asCmd && window.__asCmd('$cmd', $value);"
 
@@ -151,20 +151,19 @@ object MusicWeb {
     // per etichetta: «Salta annuncio», «Salta pubblicità», «Skip ad», «Skip Ads»
     return byLabel(['salta annuncio', 'salta pubblicit', 'skip ad', 'skip ads'], player() || document);
   }
-  // il segnale che dice «c'è un annuncio che interrompe», dal più affidabile al più debole.
-  // Gli overlay grafici sopra la canzone NON contano: nasconderli basta, non vanno mutati.
+  // il segnale che dice «c'è un annuncio che interrompe»: solo segnali forti.
+  // Overlay e modulo annuncio NON contano: possono essere presenti e visibili anche
+  // durante la canzone (contenitori già pronti, riquadri companion) e usarli farebbe
+  // scattare muto e salto alla fine sul brano stesso: parte e si ferma subito.
   function adSignal() {
     var p = player();
     if (p && (p.classList.contains('ad-showing') || p.classList.contains('ad-interrupting'))) return 'classe-lettore';
     if (p && p.getAdState) { try { if (p.getAdState() === 1) return 'api-lettore'; } catch (e) {} }
     if (skipButton()) return 'pulsante-salta';
-    if (firstVisible('.ytp-ad-player-overlay,.ytp-ad-player-overlay-instream-info', p || document)) return 'overlay-annuncio';
-    var mod = p && p.querySelector('.ytp-ad-module');
-    if (mod && mod.children.length > 0 && visible(mod)) return 'modulo-annuncio';
     return '';
   }
 
-  var inAd = false, savedMuted = false, savedRate = 1, savedVolume = null;
+  var inAd = false, savedMuted = false, savedRate = 1;
   var adVideo = null, adDur = 0, adStart = 0, adSeeked = false, adJumpSaved = -1, adSignal0 = '', adMaxPos = 0;
   function applyAdState(v) {
     if (!v) return;
@@ -359,12 +358,6 @@ object MusicWeb {
       var bar2 = document.querySelector('ytmusic-player-bar');
       if (clickBtn(byLabel(['altre azioni', 'more actions', 'altre opzioni', 'more'], bar2 || document))) {
         setTimeout(function () { clickBtn(byLabel(['avvia radio', 'start radio', 'radio'])); }, 450);
-      }
-    }
-    else if (c === 'duck') {
-      if (v) {
-        if (val) { if (savedVolume === null) savedVolume = v.volume; try { v.volume = Math.min(v.volume, 0.2); } catch (e) {} }
-        else if (savedVolume !== null) { try { v.volume = savedVolume; } catch (e) {} savedVolume = null; }
       }
     }
     else if (c === 'volume') { if (v) try { v.volume = Math.max(0, Math.min(100, val)) / 100; } catch (e) {} }

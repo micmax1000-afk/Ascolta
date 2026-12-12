@@ -134,7 +134,6 @@ class MusicTest {
         assertEquals("window.__asCmd && window.__asCmd('shuffle', 0);", MusicWeb.command("shuffle"))
         assertEquals("window.__asCmd && window.__asCmd('repeat', 0);", MusicWeb.command("repeat"))
         assertEquals("window.__asCmd && window.__asCmd('queue', 0);", MusicWeb.command("queue"))
-        assertEquals("window.__asCmd && window.__asCmd('duck', 1);", MusicWeb.command("duck", 1))
         assertEquals("window.__asCmd && window.__asCmd('volume', 40);", MusicWeb.command("volume", 40))
     }
 }
