@@ -6,6 +6,7 @@ import android.net.Uri
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.speech.RecognizerIntent
 import android.view.Gravity
 import android.view.View
 import android.webkit.WebView
@@ -60,12 +61,18 @@ class MainActivity : AppCompatActivity() {
     var active: String? = null
     var webState = WebState()
     var musicWeb: WebView? = null
+    /** Pagina corrente di YouTube Music, avanzamento del caricamento ed eventuale errore da mostrare. */
+    var musicUrl: String = YT_MUSIC_HOME
+    var musicProgress = 100
+    var musicErrorUrl: String? = null
+    private var lastResumeSave = 0L
+    private var lastRecentKey = ""
     var sleepAt = 0L
     private val sleepRunner = Runnable { sleepAt = 0L; pauseAll(); toast("😴 Timer del sonno: fermo la riproduzione"); updateMini() }
     var onPlayerTick: (() -> Unit)? = null
 
     private val playerListener = object : Player.Listener {
-        override fun onIsPlayingChanged(isPlaying: Boolean) { if (isPlaying) { active = "exo"; pauseWeb() }; updateMini(); onPlayerTick?.invoke() }
+        override fun onIsPlayingChanged(isPlaying: Boolean) { if (isPlaying) { active = "exo"; pauseWeb(); MusicService.dismiss(this@MainActivity) }; updateMini(); onPlayerTick?.invoke() }
         override fun onMediaMetadataChanged(mediaMetadata: MediaMetadata) { updateMini(); onPlayerTick?.invoke() }
         override fun onPlaybackStateChanged(playbackState: Int) { updateMini(); onPlayerTick?.invoke() }
     }
@@ -87,6 +94,67 @@ class MainActivity : AppCompatActivity() {
     val filePicker = registerForActivityResult(ActivityResultContracts.OpenDocument()) { u -> if (u != null) fileCb?.invoke(u) }
 
     private val notifPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { }
+
+    private val voiceSearch = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { r ->
+        val q = r.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull()?.trim().orEmpty()
+        if (q.isNotBlank()) searchMusic(q) else if (r.resultCode == RESULT_OK) toast("Non ho capito, riprova")
+    }
+
+    /** Ricerca a voce nella musica (il riconoscimento lo fa il telefono, senza permessi nuovi). */
+    fun startVoiceSearch() {
+        val i = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+            putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+            putExtra(RecognizerIntent.EXTRA_LANGUAGE, "it-IT")
+            putExtra(RecognizerIntent.EXTRA_PROMPT, "Che musica cerchi?")
+        }
+        runCatching { voiceSearch.launch(i) }.onFailure { toast("Sul telefono non c'è la dettatura vocale") }
+    }
+
+    /** Cerca nella musica: cronologia locale e risultati di YouTube Music. */
+    fun searchMusic(query: String) {
+        val q = query.trim()
+        if (q.length < 2) { toast("Scrivi almeno due lettere"); return }
+        MusicStore.addSearch(this, q)
+        openMusicUrl(MusicLinks.searchUrl(q))
+        refreshMusic?.invoke()
+    }
+
+    /** Apre un indirizzo di YouTube Music nella scheda Musica (scorciatoie, fissati, link ricevuti). */
+    fun openMusicUrl(url: String) {
+        val target = MusicLinks.normalize(url) ?: run { toast("Questo link non è di YouTube Music"); return }
+        musicErrorUrl = null
+        val w = musicWebView()
+        if (w.url != target) w.loadUrl(target)
+        musicUrl = target
+        if (stack.size == 1) showTab(1) else { while (stack.size > 1) pop(); showTab(1) }
+    }
+
+    /** Un comando alla pagina di YouTube Music (lettore, notifica, cuffie). */
+    fun musicCommand(cmd: String, value: Long = 0) {
+        if (cmd == "play" || cmd == "toggle") ensureNotificationPermission()
+        musicWeb?.evaluateJavascript(MusicWeb.command(cmd, value), null)
+    }
+
+    /** Fissa la pagina/brano/playlist corrente in «Per te». */
+    fun pinCurrentMusic() {
+        val url = webState.url.ifBlank { musicUrl }
+        val title = webState.title.ifBlank { MusicLinks.labelFor(url) }
+        val art = webState.art.ifBlank { null }
+        if (MusicStore.addPin(this, MusicPin(title, url, art))) { toast("📌 Fissato in «Per te»"); refreshHome?.invoke() }
+        else toast("Questa pagina non si può fissare")
+    }
+
+    /** Condivide il brano corrente con il foglio di condivisione del telefono. */
+    fun shareCurrentMusic() {
+        val url = webState.url.ifBlank { musicUrl }
+        val text = listOf(webState.title, webState.artist).filter { it.isNotBlank() }.joinToString(" · ")
+        runCatching {
+            startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).apply {
+                type = "text/plain"
+                putExtra(Intent.EXTRA_TEXT, if (text.isBlank()) url else "$text\n$url")
+            }, "Condividi il brano"))
+        }.onFailure { toast("Non riesco a condividere") }
+    }
     fun ensureNotificationPermission() {
         if (android.os.Build.VERSION.SDK_INT >= 33 && checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED)
             runCatching { notifPermission.launch(android.Manifest.permission.POST_NOTIFICATIONS) }
@@ -121,7 +189,7 @@ class MainActivity : AppCompatActivity() {
     fun playNextInQueue(): Boolean { val e = AudioQueue.pop(this) ?: return false; playEpisode(e); return true }
 
     fun togglePlay() {
-        if (active == "web") { musicWeb?.evaluateJavascript(MusicWeb.command("toggle"), null); return }
+        if (active == "web") { musicCommand("toggle"); return }
         withCtl { c -> if (c.isPlaying) c.pause() else { if (c.playbackState == Player.STATE_IDLE) c.prepare(); c.play() } }
     }
     fun pauseWeb() { musicWeb?.evaluateJavascript(MusicWeb.command("pause"), null) }
@@ -286,7 +354,7 @@ class MainActivity : AppCompatActivity() {
         if (android.os.Build.VERSION.SDK_INT >= 29) window.decorView.isForceDarkAllowed = false
         setContentView(buildChrome())
         val base = Scr(FrameLayout(this))
-        base.refresh = { when (tab) { 0 -> refreshHome?.invoke(); 2 -> refreshPodcasts?.invoke(); 3 -> refreshRadio?.invoke() } }
+        base.refresh = { when (tab) { 0 -> refreshHome?.invoke(); 1 -> refreshMusic?.invoke(); 2 -> refreshPodcasts?.invoke(); 3 -> refreshRadio?.invoke() } }
         push(base)
         showTab(0)
         connect()
@@ -305,6 +373,8 @@ class MainActivity : AppCompatActivity() {
     override fun onNewIntent(intent: Intent?) { super.onNewIntent(intent); handleIntent(intent) }
 
     override fun onDestroy() {
+        MusicService.onCommand = null
+        MusicService.dismiss(this)
         main.removeCallbacksAndMessages(null)
         ctl?.removeListener(playerListener)
         ctl?.release()
@@ -313,13 +383,66 @@ class MainActivity : AppCompatActivity() {
     }
 
     // ---------- la pagina di YouTube Music ----------
-    fun musicWebView(): WebView = musicWeb ?: createMusicWebView(this, { s ->
-        val was = webState.playing
-        webState = s
-        if (s.playing && !was) { active = "web"; ctl?.pause(); AudioStore.setLast(this, "music") }
-        if (active == null && s.has) active = "web"
-        updateMini(); onPlayerTick?.invoke()
-    }, { url -> runCatching { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) } }, { updateMini() }).also { musicWeb = it; fixDayNight() }
+    fun musicWebView(): WebView = musicWeb ?: run {
+        // si riparte da dove eri rimasto, non dalla home (mai pagine di accesso/consenso)
+        val resume = MusicStore.resume(this)
+        val initial = resume?.url?.takeIf { MusicLinks.isRestorable(it) } ?: YT_MUSIC_HOME
+        musicUrl = initial
+        MusicService.onCommand = { cmd, value -> runOnUiThread { musicCommand(cmd, value) } }
+        createMusicWebView(this, initial, MusicWebCallbacks(
+            onState = { st ->
+                val was = webState.playing
+                webState = st
+                if (st.url.isNotBlank()) musicUrl = st.url
+                if (st.playing && !was) { active = "web"; ctl?.pause(); AudioStore.setLast(this, "music"); ensureNotificationPermission() }
+                if (active == null && st.has) active = "web"
+                if (active == "web") {
+                    MusicService.update(this, st)
+                    // ripresa e cronologia locale: si scrive al cambio brano e ogni tanto per la posizione
+                    val now = System.currentTimeMillis()
+                    if (st.has && MusicLinks.isRestorable(st.url) && (st.playing || now - lastResumeSave > 10_000)) {
+                        if (now - lastResumeSave > 3_000) {
+                            lastResumeSave = now
+                            MusicStore.saveResume(this, MusicResume(st.url, st.title, st.artist, st.art.ifBlank { null }, st.posMs, st.durMs, now))
+                        }
+                        val recentKey = st.title + "|" + st.url
+                        if (st.playing && recentKey != lastRecentKey) {
+                            lastRecentKey = recentKey
+                            MusicStore.addRecent(this, MusicRecent(st.title, st.artist, st.url, st.art.ifBlank { null }, now))
+                        }
+                    }
+                }
+                updateMini(); onPlayerTick?.invoke()
+            },
+            onAd = { e ->
+                MusicStore.addAd(this, e)
+                refreshMusic?.invoke()
+            },
+            openExternal = { url -> runCatching { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) } },
+            onPageStarted = { url ->
+                musicErrorUrl = null
+                if (MusicLinks.isRestorable(url)) musicUrl = url
+                refreshMusic?.invoke()
+            },
+            onPageFinished = { url ->
+                if (MusicLinks.isRestorable(url)) {
+                    musicUrl = url
+                    val old = MusicStore.resume(this)
+                    MusicStore.saveResume(this, (old ?: MusicResume()).copy(url = url, at = System.currentTimeMillis()))
+                }
+                refreshMusic?.invoke()
+            },
+            onProgress = { p ->
+                musicProgress = p
+                refreshMusic?.invoke()
+            },
+            onError = { url ->
+                musicErrorUrl = url
+                musicProgress = 100
+                refreshMusic?.invoke()
+            }
+        )).also { musicWeb = it; fixDayNight() }
+    }
 
     /** Creating a WebView resets the screen to the phone's theme (a known Android bug): this puts back the theme chosen in the app,
      *  otherwise with the light theme on a dark phone the cards drawn afterwards come out dark. */
@@ -341,6 +464,11 @@ class MainActivity : AppCompatActivity() {
 
     private fun handleIntent(i: Intent?) {
         i ?: return
+        // un link music.youtube.com (o un watch di YouTube) ricevuto da fuori si apre qui dentro
+        if (i.action == Intent.ACTION_VIEW && i.data != null) {
+            val target = MusicLinks.normalize(i.data.toString())
+            if (target != null) { i.data = null; openMusicUrl(target); return }
+        }
         when (i.getStringExtra("open")) { "player" -> { i.removeExtra("open"); if (nowInfo() != null) openPlayer(); return } }
         val action = i.getStringExtra("action") ?: return
         i.removeExtra("action")

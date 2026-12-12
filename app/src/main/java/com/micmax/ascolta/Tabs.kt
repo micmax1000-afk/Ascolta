@@ -15,6 +15,7 @@ import java.util.Locale
 
 // refresh delle schede (si impostano quando la scheda viene costruita)
 var refreshHome: (() -> Unit)? = null
+var refreshMusic: (() -> Unit)? = null
 var refreshPodcasts: (() -> Unit)? = null
 var refreshRadio: (() -> Unit)? = null
 
@@ -68,7 +69,10 @@ fun MainActivity.buildHomeTab(): View {
         val recent = AudioStore.recent(this).take(4)
         val last = lastStation()
         val q = AudioQueue.list(this)
-        val hasHistory = recent.isNotEmpty() || last != null || q.isNotEmpty()
+        val resume = MusicStore.resume(this)
+        val pins = MusicStore.pins(this)
+        val musicRecents = MusicStore.recents(this).take(4)
+        val hasHistory = recent.isNotEmpty() || last != null || q.isNotEmpty() || resume != null || pins.isNotEmpty() || musicRecents.isNotEmpty()
         // la prima volta: i tre riquadri grandi spiegano cosa c'è; dopo, quello che stavi ascoltando sta in cima
         if (!hasHistory) {
             bigCard(body, "🎙️", "Podcast", "Cerca e segui i tuoi podcast") { showTab(2) }
@@ -76,6 +80,10 @@ fun MainActivity.buildHomeTab(): View {
             bigCard(body, "🎵", "Musica", "YouTube Music, qui dentro") { showTab(1) }
         } else {
             sectionLabel(body, "CONTINUA")
+            resume?.let { r ->
+                val pos = if (r.posMs > 30_000 && r.durMs > 0) " · eri a ${clockText(r.posMs)}" else ""
+                listRow(body, "🎵", "Riprendi la musica", listOf(r.title.ifBlank { MusicLinks.labelFor(r.url) }, r.artist).filter { it.isNotBlank() }.joinToString(" · ") + pos, image = r.art) { openMusicUrl(r.url) }
+            }
             recent.forEach { e -> listRow(body, "🎙", e.title, episodeSub(this, e), { episodeMenu(e) }, { episodeMenu(e) }, image = e.artwork, actionIcon = "⋮", actionLabel = "Altre azioni") { playEpisode(e) } }
             last?.let { s -> listRow(body, "📻", s.name, "Ultima radio ascoltata", image = s.favicon) { playStation(s) } }
             if (q.isNotEmpty()) listRow(body, "📋", "Coda · ${q.size}", "Si ascoltano una dopo l'altra") { openQueue() }
@@ -92,6 +100,17 @@ fun MainActivity.buildHomeTab(): View {
             addView(TextView(this@buildHomeTab).apply { text = "🔎  Cerca un podcast"; textSize = 17f; setTextColor(col(R.color.muted)) }, LinearLayout.LayoutParams(0, -2, 1f))
             addView(TextView(this@buildHomeTab).apply { text = "›"; textSize = 24f; setTextColor(col(R.color.muted)) })
         })
+        if (pins.isNotEmpty()) {
+            sectionLabel(body, "MUSICA FISSATA")
+            pins.forEach { pin ->
+                listRow(body, "📌", pin.title, MusicLinks.labelFor(pin.url), { MusicStore.removePin(this, pin.url); toast("Tolto dai fissati"); render() },
+                    { MusicStore.removePin(this, pin.url); toast("Tolto dai fissati"); render() }, image = pin.art, actionIcon = "✕", actionLabel = "Togli dai fissati") { openMusicUrl(pin.url) }
+            }
+        }
+        if (musicRecents.isNotEmpty()) {
+            sectionLabel(body, "MUSICA RECENTE")
+            musicRecents.forEach { r -> listRow(body, "🎵", r.title, r.artist.ifBlank { null }, image = r.art) { openMusicUrl(r.url) } }
+        }
         val eps = repo.cachedEpisodes().filter { !AudioStore.isFinished(this, it.id) }.take(8)
         if (eps.isNotEmpty()) {
             sectionLabel(body, "NUOVE PUNTATE")
@@ -136,11 +155,102 @@ fun MainActivity.buildMusicTab(): View {
     val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setBackgroundColor(col(R.color.bg)) }
     val w = musicWebView()
     (w.parent as? android.view.ViewGroup)?.removeView(w)
-    root.addView(chipBar(listOf(
-        "‹ Indietro" to { if (w.canGoBack()) w.goBack() }, "🏠 Inizio" to { w.loadUrl(YT_MUSIC_HOME) }, "⟳ Ricarica" to { w.reload() },
-        "⛶ Lettore" to { if (nowInfo() != null) openPlayer() else toast("Fai partire prima una canzone") }
-    )))
-    root.addView(w, LinearLayout.LayoutParams(-1, 0, 1f))
+
+    // ricerca nativa: campo, dettatura vocale e tasto Cerca
+    val searchField = field("Cerca musica, artisti, album…", null).apply {
+        setSingleLine(); imeOptions = android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH
+        setOnEditorActionListener { _, _, _ -> searchMusic(text.toString()); true }
+    }
+    val searchRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; setPadding(dp(10), dp(8), dp(10), dp(2)) }
+    searchRow.addView(searchField, LinearLayout.LayoutParams(0, -2, 1f))
+    searchRow.addView(TextView(this).apply {
+        text = "🎤"; textSize = 21f; gravity = Gravity.CENTER; contentDescription = "Cerca con la voce"
+        setOnClickListener { startVoiceSearch() }
+    }, LinearLayout.LayoutParams(dp(48), dp(48)))
+    searchRow.addView(MaterialButton(this).apply {
+        text = "Cerca"; isAllCaps = false
+        setOnClickListener { searchMusic(searchField.text.toString()) }
+    }, LinearLayout.LayoutParams(-2, -2))
+    root.addView(searchRow)
+
+    // cronologia locale delle ricerche (tocca per cercare di nuovo, ✕ per svuotarla)
+    val historyBox = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+    root.addView(historyBox)
+    var lastHistoryKey: String? = null
+    fun renderHistory() {
+        val searches = MusicStore.searches(this)
+        val key = searches.joinToString("|")
+        if (key == lastHistoryKey) return
+        lastHistoryKey = key
+        historyBox.removeAllViews()
+        if (searches.isNotEmpty()) historyBox.addView(chipBar(
+            searches.take(8).map { q -> "🕘 $q" to { searchField.setText(q); searchMusic(q) } } +
+                listOf("✕ Svuota" to { MusicStore.clearSearches(this); renderHistory() })
+        ))
+    }
+
+    // scorciatoie native e comandi della pagina
+    root.addView(chipBar(
+        MusicLinks.SHORTCUTS.map { (label, url) -> label to { openMusicUrl(url) } } + listOf(
+            "‹ Indietro" to { if (w.canGoBack()) w.goBack() },
+            "🏠 Inizio" to { openMusicUrl(YT_MUSIC_HOME) },
+            "⟳ Ricarica" to { musicErrorUrl = null; w.reload() },
+            "📌 Fissa in Per te" to { pinCurrentMusic() },
+            "⛶ Lettore" to { if (nowInfo() != null) openPlayer() else toast("Fai partire prima una canzone") }
+        )
+    ))
+
+    // barra di caricamento sottile
+    val progress = android.widget.ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
+        max = 100; progress = 100; visibility = View.GONE
+        progressTintList = android.content.res.ColorStateList.valueOf(col(R.color.accent))
+    }
+    root.addView(progress, LinearLayout.LayoutParams(-1, dp(3)))
+
+    // la pagina, con sopra l'errore nativo se non si carica (niente pagina bianca)
+    val frame = FrameLayout(this)
+    frame.addView(w, FrameLayout.LayoutParams(-1, -1))
+    val errorBox = LinearLayout(this).apply {
+        orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER; setBackgroundColor(col(R.color.bg))
+        setPadding(dp(28), dp(28), dp(28), dp(28)); visibility = View.GONE; isClickable = true
+        addView(TextView(this@buildMusicTab).apply { text = "📡"; textSize = 44f; gravity = Gravity.CENTER })
+        addView(TextView(this@buildMusicTab).apply {
+            text = "Non riesco a caricare YouTube Music"; textSize = 18f; gravity = Gravity.CENTER
+            setTypeface(typeface, android.graphics.Typeface.BOLD); setTextColor(col(R.color.text)); setPadding(0, dp(10), 0, dp(6))
+        })
+        addView(TextView(this@buildMusicTab).apply {
+            text = "Controlla la connessione e riprova."; textSize = 14.5f; gravity = Gravity.CENTER; setTextColor(col(R.color.muted))
+        })
+        addView(primaryButton("⟳ Riprova") { musicErrorUrl = null; w.reload() })
+        addView(primaryButton("🏠 Torna all'inizio") { musicErrorUrl = null; openMusicUrl(YT_MUSIC_HOME) })
+    }
+    frame.addView(errorBox, FrameLayout.LayoutParams(-1, -1))
+    root.addView(frame, LinearLayout.LayoutParams(-1, 0, 1f))
+
+    // diagnostica discreta del salto pubblicità
+    val diag = TextView(this).apply {
+        textSize = 12f; setTextColor(col(R.color.muted)); gravity = Gravity.CENTER; setPadding(dp(10), dp(5), dp(10), dp(7))
+        setOnClickListener {
+            val st = MusicStore.adStats(this@buildMusicTab)
+            MaterialAlertDialogBuilder(this@buildMusicTab).setTitle("Pubblicità saltate")
+                .setMessage("Saltate finora: ${st.count}\nTempo risparmiato stimato: ${clockText(st.savedSec * 1000)}\nUltimo segnale utile: ${st.lastSignal.ifBlank { "—" }}")
+                .setPositiveButton("Chiudi", null)
+                .setNeutralButton("Azzera") { _, _ -> MusicStore.clearAdStats(this@buildMusicTab); refreshMusic?.invoke() }
+                .show()
+        }
+    }
+    root.addView(diag)
+
+    fun render() {
+        progress.progress = musicProgress
+        progress.visibility = if (musicProgress in 1..99) View.VISIBLE else View.GONE
+        errorBox.visibility = if (musicErrorUrl != null) View.VISIBLE else View.GONE
+        val st = MusicStore.adStats(this)
+        diag.text = if (st.count > 0) "📺 Pubblicità saltate: ${st.count} · circa ${clockText(st.savedSec * 1000)} risparmiati" else "📺 Le pubblicità vengono saltate da sole"
+        renderHistory()
+    }
+    refreshMusic = { render() }
+    render()
     return root
 }
 
