@@ -48,6 +48,23 @@ class AscoltaTest {
         assertEquals("0:09", clockText(9_000)); assertEquals("12:05", clockText(725_000)); assertEquals("1:02:03", clockText(3_723_000)); assertEquals("0:00", clockText(-5))
     }
 
+    @Test fun carIds() {
+        val feed = "https://example.it/feed.xml?x=1&y=2"
+        assertEquals(feed, CarIds.feedUrl(CarIds.feed(feed)))
+        assertTrue(CarIds.isCategory(CarIds.ROOT)); assertTrue(CarIds.isCategory(CarIds.feed(feed)))
+        assertFalse(CarIds.isCategory("ep:123")); assertNull(CarIds.feedUrl("ep:123"))
+        assertNull(CarIds.feedUrl("feed:!!!"))
+    }
+
+    @Test fun carSearch() {
+        assertTrue(CarSearch.matches("radio deejay", "Radio Deejay", "pop"))
+        assertTrue(CarSearch.matches("citta", "Città del sole"))
+        assertTrue(CarSearch.matches("il post", "La rassegna stampa", "Il Post"))
+        assertFalse(CarSearch.matches("radio capital", "Radio Deejay"))
+        assertFalse(CarSearch.matches("", "Radio Deejay"))
+        assertTrue(CarSearch.score("radio deejay", "Radio Deejay") > CarSearch.score("radio deejay", "Deejay Radio"))
+    }
+
     @Test fun backupData() {
         val d = Backup.Data(1, listOf(Podcast("https://f", "P", "A", null)), listOf(RadioStation("i", "R", "https://s", null, "pop", "Lazio", 128)),
             listOf(Episode("ep:1", "P", "https://f", "E", "https://a.mp3", 5, 60, null, "")))

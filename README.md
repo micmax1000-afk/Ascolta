@@ -9,6 +9,7 @@ App Android per ascoltare: **musica** (YouTube Music in una pagina dell'app), **
 - **Lettore** a schermo intero con orologio, velocità, **timer del sonno**, notifica e tasti sul blocco schermo
 - Esporta / importa i tuoi dati; importa ed esporta i podcast in **OPML**
 - Tema chiaro, scuro o come il telefono
+- **Android Auto**: podcast e radio sullo schermo dell'auto (continua ad ascoltare, coda, podcast seguiti, radio preferite e più ascoltate, ricerca a voce, ripresa dal punto salvato). La musica di YouTube Music resta sul telefono: è una pagina web e in auto non può andare.
 
 I libri ePub con la lettura ad alta voce restano in Web Launcher.
 
@@ -26,4 +27,12 @@ Per aggiornamenti installabili sopra la versione precedente servono i secret
 
 - La musica è la pagina web di YouTube Music: se YouTube la cambia, qualche tasto del lettore (avanti/indietro) può smettere di funzionare.
 - La musica in background dipende da Android: se si ferma con lo schermo spento, va controllato il risparmio batteria.
-- Niente ricerca vocale e niente richieste a voce (restano in Web Launcher).
+- Sul telefono niente ricerca vocale (resta in Web Launcher); in Android Auto la ricerca a voce cerca tra podcast e radio.
+
+## Android Auto
+
+Collega il telefono all'auto: Ascolta compare tra le app multimediali con podcast e radio.
+Se l'APK è stato installato fuori dal Play Store e Ascolta non compare, Android Auto la
+nasconde finché non consenti le origini sconosciute: impostazioni di Android Auto →
+tocca 10 volte «Versione» in fondo per sbloccare le impostazioni sviluppatore →
+menu ⋮ → Impostazioni sviluppatore → attiva «Origini sconosciute», poi ricollega l'auto.
