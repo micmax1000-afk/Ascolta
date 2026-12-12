@@ -12,8 +12,6 @@ import android.content.IntentFilter
 import android.content.pm.ServiceInfo
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
-import android.media.AudioAttributes
-import android.media.AudioFocusRequest
 import android.media.AudioManager
 import android.media.MediaMetadata
 import android.media.session.MediaSession
@@ -25,16 +23,17 @@ import java.util.concurrent.Executors
 
 /**
  * La musica di YouTube Music fuori dalla pagina: notifica, schermata di blocco, tasti delle
- * cuffie e Bluetooth, audio focus e pausa quando si staccano le cuffie.
+ * cuffie e Bluetooth e pausa quando si staccano le cuffie.
  * La pagina web resta nell'attività: questo servizio le fa da telecomando e da vetrina.
+ * Niente richiesta di audio focus qui: la riproduzione avviene nella WebView e Chromium
+ * gestisce già il focus per i media della pagina (pausa per chiamate e altre app inclusa).
+ * Un secondo detentore di focus nella stessa app lo ruba a Chromium, che mette in pausa
+ * la pagina: la canzone parte e si ferma subito. È successo con la prima 1.3.0.
  * Podcast e radio restano nel loro servizio (PlaybackService/media3, anche per Android Auto):
  * quando parte uno dei due, l'altro si ferma e la sua notifica sparisce.
  */
 class MusicService : Service() {
     private var session: MediaSession? = null
-    private var focusRequest: AudioFocusRequest? = null
-    private var resumeOnGain = false
-    private var ducked = false
     private var foreground = false
     private var pendingFgs = true   // partito come foreground service: la prima notifica va mostrata così
     private var artUrl: String? = null
@@ -46,18 +45,6 @@ class MusicService : Service() {
     private val noisy = object : BroadcastReceiver() {
         override fun onReceive(c: Context, i: Intent) {
             if (i.action == AudioManager.ACTION_AUDIO_BECOMING_NOISY && state.playing) command("pause")
-        }
-    }
-
-    private val focusListener = AudioManager.OnAudioFocusChangeListener { change ->
-        when (change) {
-            AudioManager.AUDIOFOCUS_LOSS -> { resumeOnGain = false; if (state.playing) command("pause"); abandonFocus() }
-            AudioManager.AUDIOFOCUS_LOSS_TRANSIENT -> { resumeOnGain = state.playing; if (state.playing) command("pause") }
-            AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK -> { ducked = true; command("duck", 1) }
-            AudioManager.AUDIOFOCUS_GAIN -> {
-                if (ducked) { ducked = false; command("duck", 0) }
-                if (resumeOnGain) { resumeOnGain = false; command("play") }
-            }
         }
     }
 
@@ -102,7 +89,6 @@ class MusicService : Service() {
 
     override fun onDestroy() {
         runCatching { unregisterReceiver(noisy) }
-        abandonFocus()
         session?.isActive = false
         session?.release()
         session = null
@@ -116,21 +102,6 @@ class MusicService : Service() {
         val handler = onCommand
         if (handler == null) { dismiss(); return }
         handler(cmd, value)
-    }
-
-    private fun requestFocus() {
-        val am = getSystemService(AudioManager::class.java)
-        val req = focusRequest ?: AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN)
-            .setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build())
-            .setOnAudioFocusChangeListener(focusListener)
-            .setWillPauseWhenDucked(false)
-            .build().also { focusRequest = it }
-        runCatching { am.requestAudioFocus(req) }
-    }
-
-    private fun abandonFocus() {
-        val req = focusRequest ?: return
-        runCatching { getSystemService(AudioManager::class.java).abandonAudioFocusRequest(req) }
     }
 
     /** Dalla pagina arrivano stati ogni mezzo secondo: si ridisegna solo se cambia qualcosa di visibile. */
@@ -147,7 +118,6 @@ class MusicService : Service() {
     fun refresh() {
         val s = state
         if (!s.has && !s.playing) { dismiss(); return }
-        if (s.playing) requestFocus()
         session?.setMetadata(MediaMetadata.Builder()
             .putString(MediaMetadata.METADATA_KEY_TITLE, s.title.ifBlank { "YouTube Music" })
             .putString(MediaMetadata.METADATA_KEY_ARTIST, s.artist.ifBlank { "YouTube Music" })
@@ -232,7 +202,6 @@ class MusicService : Service() {
     }
 
     private fun dismiss() {
-        abandonFocus()
         if (pendingFgs) { runCatching { startFg(buildNotification(state)) }; pendingFgs = false }
         if (foreground) { stopForeground(STOP_FOREGROUND_REMOVE); foreground = false }
         getSystemService(NotificationManager::class.java).cancel(NOTIF_ID)
