@@ -38,3 +38,5 @@ Se l'APK è stato installato fuori dal Play Store e Ascolta non compare, Android
 nasconde finché non consenti le origini sconosciute: impostazioni di Android Auto →
 tocca 10 volte «Versione» in fondo per sbloccare le impostazioni sviluppatore →
 menu ⋮ → Impostazioni sviluppatore → attiva «Origini sconosciute», poi ricollega l'auto.
+
+<!-- build di rilascio 1.4.0: secondo tentativo dopo disservizio GitHub -->
