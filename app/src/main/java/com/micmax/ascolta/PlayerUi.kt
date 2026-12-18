@@ -323,6 +323,16 @@ fun MainActivity.openSettings() {
             listRow(body, "📤", "Esporta i miei dati", "Podcast, radio preferite e coda in un file") { shareFile("ascolta.json", "application/json", Backup.export(this)) }
             listRow(body, "📥", "Importa da un file", "Un file di Ascolta (.json) oppure un elenco di podcast (OPML)") { importFile() }
             listRow(body, "🎙", "Esporta i podcast (OPML)", "Il formato che capiscono tutte le app di podcast") { shareFile("podcast.opml", "text/x-opml", Opml.build(repo.subscriptions())) }
+            sectionLabel(body, "AGGIORNAMENTI")
+            val lastCheck = Updater.lastCheck(this)
+            val lastText = if (lastCheck > 0) " · ultimo controllo ${SimpleDateFormat("d MMM, HH:mm", Locale.ITALIAN).format(Date(lastCheck))}" else ""
+            listRow(body, "🔄", "Controlla aggiornamenti", "Versione ${Updater.installedName(this)} (build ${Updater.installedCode(this)})$lastText") { checkForUpdate(manual = true) }
+            val autoUpdate = Updater.autoCheck(this)
+            listRow(body, "🔔", if (autoUpdate) "Avvisami delle nuove versioni: sì" else "Avvisami delle nuove versioni: no", "Controllo automatico ogni 12 ore, con una notifica se c'è una versione nuova") {
+                Updater.setAutoCheck(this, !autoUpdate)
+                if (!autoUpdate) ensureNotificationPermission()
+                render()
+            }
             sectionLabel(body, "INFO")
             hintLabel(body, "Podcast: elenco di Apple Podcasts. Radio: radio-browser.info. Testi delle canzoni: LRCLIB. La musica è la pagina di YouTube Music: se la pagina cambia, qualche tasto del lettore può smettere di funzionare. Ricerche, brani recenti, fissati e statistiche restano sul telefono.")
         }
