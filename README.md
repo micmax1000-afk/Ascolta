@@ -8,6 +8,7 @@ App Android per ascoltare: **musica** (YouTube Music in una pagina dell'app), **
 - **Radio**: le più ascoltate in Italia, per regione, ricerca, preferite (radio-browser.info), **sveglia con la radio**
 - **Lettore** a schermo intero con orologio, velocità, **timer del sonno**, notifica e tasti sul blocco schermo; per la musica anche mi piace, casuale, ripeti, coda, radio dal brano, condivisione e «fissa in Per te»
 - Esporta / importa i tuoi dati; importa ed esporta i podcast in **OPML**
+- **Aggiornamenti dall'app**: controllo automatico ogni 12 ore (disattivabile) e «Controlla aggiornamenti» nelle impostazioni; scarica e installa la nuova versione da GitHub, senza passare dal browser
 - Tema chiaro, scuro o come il telefono
 - **Android Auto**: podcast e radio sullo schermo dell'auto (continua ad ascoltare, coda, podcast seguiti, radio preferite e più ascoltate, ricerca a voce, ripresa dal punto salvato). La musica di YouTube Music resta sul telefono: è una pagina web e in auto non può andare.
 

@@ -367,7 +367,9 @@ class MainActivity : AppCompatActivity() {
                 finish()
             }
         })
+        Updater.schedule(this)   // controllo aggiornamenti ogni 12 ore (se l'avviso è acceso)
         handleIntent(intent)
+        showNewsAfterUpdate()
     }
 
     override fun onNewIntent(intent: Intent?) { super.onNewIntent(intent); handleIntent(intent) }
@@ -469,6 +471,7 @@ class MainActivity : AppCompatActivity() {
             val target = MusicLinks.normalize(i.data.toString())
             if (target != null) { i.data = null; openMusicUrl(target); return }
         }
+        if (i.getBooleanExtra(Updater.EXTRA_UPDATE, false)) { i.removeExtra(Updater.EXTRA_UPDATE); checkForUpdate(manual = true); return }
         when (i.getStringExtra("open")) { "player" -> { i.removeExtra("open"); if (nowInfo() != null) openPlayer(); return } }
         val action = i.getStringExtra("action") ?: return
         i.removeExtra("action")
