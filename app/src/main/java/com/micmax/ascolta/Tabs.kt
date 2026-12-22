@@ -73,6 +73,34 @@ fun MainActivity.buildHomeTab(): View {
         val pins = MusicStore.pins(this)
         val musicRecents = MusicStore.recents(this).take(4)
         val hasHistory = recent.isNotEmpty() || last != null || q.isNotEmpty() || resume != null || pins.isNotEmpty() || musicRecents.isNotEmpty()
+
+        // Hero della home: rende subito riconoscibile l'app e porta in primo piano le tre aree audio.
+        body.addView(LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            background = roundBg(col(R.color.accent), 24)
+            setPadding(dp(20), dp(18), dp(20), dp(18))
+            layoutParams = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(14) }
+            addView(TextView(this@buildHomeTab).apply {
+                text = "IL TUO SPAZIO AUDIO"
+                textSize = 11f
+                letterSpacing = 0.12f
+                setTypeface(typeface, android.graphics.Typeface.BOLD)
+                setTextColor(0xFFDCE6FF.toInt())
+            })
+            addView(TextView(this@buildHomeTab).apply {
+                text = "Ascolta quello che ami."
+                textSize = 23f
+                setTypeface(typeface, android.graphics.Typeface.BOLD)
+                setTextColor(android.graphics.Color.WHITE)
+                setPadding(0, dp(5), 0, dp(3))
+            })
+            addView(TextView(this@buildHomeTab).apply {
+                text = "Musica, podcast e radio. Tutto in un unico posto."
+                textSize = 13.5f
+                setTextColor(0xFFE7EDFF.toInt())
+            })
+        })
+
         // la prima volta: i tre riquadri grandi spiegano cosa c'è; dopo, quello che stavi ascoltando sta in cima
         if (!hasHistory) {
             bigCard(body, "🎙️", "Podcast", "Cerca e segui i tuoi podcast") { showTab(2) }
