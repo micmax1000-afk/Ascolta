@@ -67,7 +67,7 @@ fun MainActivity.downloadUpdate(r: UpdateLogic.Release) {
                     runCatching { Updater.install(this, apk) }.onFailure { toast("Impossibile avviare l'installazione") }
                 }
                 false -> MaterialAlertDialogBuilder(this).setTitle("Firma diversa")
-                    .setMessage("Questa versione è firmata con una chiave diversa da quella installata: Android chiederà di disinstallare l'app, e i dati andrebbero persi.\\n\\nPrima esporta i tuoi dati (Impostazioni → «Esporta i miei dati»), poi disinstalla Ascolta e installa la nuova versione.")
+                    .setMessage("Questa versione è firmata con una chiave diversa da quella installata: Android chiederà di disinstallare l'app, e i dati andrebbero persi.\n\nPrima esporta i tuoi dati (Impostazioni → «Esporta i miei dati»), poi disinstalla Ascolta e installa la nuova versione.")
                     .setPositiveButton("Esporta i miei dati") { _, _ -> shareFile("ascolta.json", "application/json", Backup.export(this)) }
                     .setNegativeButton("Annulla", null).show()
                 null -> MaterialAlertDialogBuilder(this).setTitle("Firma non verificabile")
