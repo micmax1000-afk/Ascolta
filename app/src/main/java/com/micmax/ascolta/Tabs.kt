@@ -189,17 +189,19 @@ fun MainActivity.buildMusicTab(): View {
         setSingleLine(); imeOptions = android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH
         setOnEditorActionListener { _, _, _ -> searchMusic(text.toString()); true }
     }
-    val searchRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; setPadding(dp(10), dp(8), dp(10), dp(2)) }
-    searchRow.addView(searchField, LinearLayout.LayoutParams(0, -2, 1f))
+    val searchRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; setPadding(dp(10), dp(1), dp(10), dp(1)) }
+    searchField.setPadding(dp(12), dp(5), dp(12), dp(5))
+    searchField.minHeight = dp(46)
+    searchRow.addView(searchField, LinearLayout.LayoutParams(0, dp(48), 1f))
     searchRow.addView(TextView(this).apply {
         text = "🎤"; textSize = 21f; gravity = Gravity.CENTER; contentDescription = "Cerca con la voce"
         setOnClickListener { startVoiceSearch() }
-    }, LinearLayout.LayoutParams(dp(48), dp(48)))
+    }, LinearLayout.LayoutParams(dp(44), dp(44)))
     searchRow.addView(MaterialButton(this).apply {
         text = "Cerca"; isAllCaps = false
         setOnClickListener { searchMusic(searchField.text.toString()) }
-    }, LinearLayout.LayoutParams(-2, -2))
-    root.addView(searchRow)
+    }, LinearLayout.LayoutParams(-2, dp(44)))
+    root.addView(searchRow, LinearLayout.LayoutParams(-1, dp(50)))
 
     // cronologia locale delle ricerche (tocca per cercare di nuovo, ✕ per svuotarla)
     val historyBox = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
