@@ -325,27 +325,16 @@ fun MainActivity.buildMusicTab(): View {
         ))
     }
 
-    // scorciatoie native in griglia, etichette pulite senza emoji
-    val shortcuts = MusicLinks.SHORTCUTS.map { (label, url) -> label.replace(Regex("^[^A-Za-zÀ-ÿ]+"), "") to { openMusicUrl(url) } } + listOf(
-        "Indietro" to { if (w.canGoBack()) w.goBack() },
-        "Inizio" to { openMusicUrl(YT_MUSIC_HOME) },
-        "Ricarica" to { musicErrorUrl = null; w.reload() },
-        "Fissa in Per te" to { pinCurrentMusic() },
-        "Lettore" to { if (nowInfo() != null) openPlayer() else toast("Fai partire prima una canzone") }
-    )
-    val grid = android.widget.GridLayout(this).apply { columnCount = 2; setPadding(dp(8), dp(4), dp(8), dp(4)) }
-    shortcuts.forEach { (label, action) ->
-        grid.addView(TextView(this).apply {
-            text = label; textSize = 15f; gravity = Gravity.CENTER
-            setTypeface(typeface, android.graphics.Typeface.BOLD); setTextColor(col(R.color.text))
-            background = roundBg(col(R.color.card), 24, col(R.color.stroke)); setPadding(dp(10), dp(13), dp(10), dp(13))
-            isClickable = true; isFocusable = true; setOnClickListener { action() }
-        }, android.widget.GridLayout.LayoutParams().apply {
-            width = 0; columnSpec = android.widget.GridLayout.spec(android.widget.GridLayout.UNDEFINED, 1f)
-            setMargins(dp(4), dp(4), dp(4), dp(4))
-        })
-    }
-    root.addView(grid)
+    // scorciatoie native: una sola riga orizzontale in alto, etichette pulite senza emoji
+    root.addView(chipBar(
+        MusicLinks.SHORTCUTS.map { (label, url) -> label.replace(Regex("^[^A-Za-zÀ-ÿ]+"), "") to { openMusicUrl(url) } } + listOf(
+            "Indietro" to { if (w.canGoBack()) w.goBack() },
+            "Inizio" to { openMusicUrl(YT_MUSIC_HOME) },
+            "Ricarica" to { musicErrorUrl = null; w.reload() },
+            "Fissa in Per te" to { pinCurrentMusic() },
+            "Lettore" to { if (nowInfo() != null) openPlayer() else toast("Fai partire prima una canzone") }
+        )
+    ))
 
     // barra di caricamento sottile
     val progress = android.widget.ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
