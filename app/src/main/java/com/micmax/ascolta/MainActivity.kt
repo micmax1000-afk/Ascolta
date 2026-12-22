@@ -301,19 +301,30 @@ class MainActivity : AppCompatActivity() {
         host = FrameLayout(this).apply { setBackgroundColor(col(R.color.bg)) }
         outer.addView(host, LinearLayout.LayoutParams(-1, 0, 1f))
         mini = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; background = roundBg(0xFF1D2A44.toInt(), 16); setPadding(dp(10), dp(8), dp(8), dp(8)); visibility = View.GONE
+            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
+            background = roundBg(col(R.color.card), 20, col(R.color.stroke))
+            setPadding(dp(10), dp(8), dp(10), dp(8)); visibility = View.GONE
+            elevation = dp(7).toFloat()
+            isClickable = true; isFocusable = true
             setOnClickListener { openPlayer() }
         }
-        miniArt = ImageView(this).apply { scaleType = ImageView.ScaleType.CENTER_CROP; background = roundBg(col(R.color.accent), 10); clipToOutline = true }
-        mini.addView(miniArt, LinearLayout.LayoutParams(dp(42), dp(42)).apply { marginEnd = dp(10) })
-        val txt = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        miniTitle = TextView(this).apply { textSize = 14.5f; setTextColor(android.graphics.Color.WHITE); setTypeface(typeface, android.graphics.Typeface.BOLD); maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END }
-        miniSub = TextView(this).apply { textSize = 12f; setTextColor(0xFFB9C3D8.toInt()); maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END }
+        miniArt = ImageView(this).apply { scaleType = ImageView.ScaleType.CENTER_CROP; background = roundBg(col(R.color.icbg), 12); clipToOutline = true }
+        mini.addView(miniArt, LinearLayout.LayoutParams(dp(46), dp(46)).apply { marginEnd = dp(12) })
+        val txt = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_VERTICAL }
+        miniTitle = TextView(this).apply { textSize = 14.5f; setTextColor(col(R.color.text)); setTypeface(typeface, android.graphics.Typeface.BOLD); maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END }
+        miniSub = TextView(this).apply { textSize = 12f; setTextColor(col(R.color.muted)); maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END }
         txt.addView(miniTitle); txt.addView(miniSub)
         mini.addView(txt, LinearLayout.LayoutParams(0, -2, 1f))
-        miniPlay = ImageView(this).apply { setColorFilter(0xFF1D2A44.toInt()); setPadding(dp(8), dp(8), dp(8), dp(8)); background = roundBg(android.graphics.Color.WHITE, 22); contentDescription = "Avvia o ferma"; setOnClickListener { togglePlay() } }
+        miniPlay = ImageView(this).apply {
+            setColorFilter(android.graphics.Color.WHITE)
+            setPadding(dp(10), dp(10), dp(10), dp(10))
+            background = roundBg(col(R.color.accent), 24)
+            contentDescription = "Avvia o ferma"
+            isClickable = true; isFocusable = true
+            setOnClickListener { togglePlay() }
+        }
         mini.addView(miniPlay, LinearLayout.LayoutParams(dp(44), dp(44)))
-        outer.addView(mini, LinearLayout.LayoutParams(-1, -2).apply { setMargins(dp(8), dp(4), dp(8), dp(4)) })
+        outer.addView(mini, LinearLayout.LayoutParams(-1, -2).apply { setMargins(dp(12), dp(6), dp(12), dp(7)) })
         tabBar = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER
