@@ -5,12 +5,12 @@ plugins {
 
 android {
     namespace = "com.micmax.ascolta"
-    compileSdk = 34
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "com.micmax.ascolta"
         minSdk = 26
-        targetSdk = 34
+        targetSdk = 36
         versionCode = System.getenv("ASCOLTA_VERSION_CODE")?.toIntOrNull() ?: 1
         versionName = "1.4.0"
         resourceConfigurations += listOf("it", "en")
