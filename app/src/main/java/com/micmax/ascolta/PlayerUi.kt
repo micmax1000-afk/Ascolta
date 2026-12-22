@@ -35,7 +35,12 @@ fun MainActivity.openPlayer() {
             intArrayOf(0xFF183B78.toInt(), 0xFF10264A.toInt(), 0xFF081426.toInt())
         )
     }
-    val scr = Scr(root); scr.isPlayer = true
+    val backdrop = ImageView(this).apply {
+        scaleType = ImageView.ScaleType.CENTER_CROP; alpha = 0.45f
+        if (android.os.Build.VERSION.SDK_INT >= 31) setRenderEffect(android.graphics.RenderEffect.createBlurEffect(60f, 60f, android.graphics.Shader.TileMode.CLAMP))
+    }
+    val frame = FrameLayout(this).apply { addView(backdrop, FrameLayout.LayoutParams(-1, -1)); addView(root, FrameLayout.LayoutParams(-1, -1)) }
+    val scr = Scr(frame); scr.isPlayer = true
     fun icon(res: Int, size: Int = 28, tint: Int = white) = ImageView(this).apply { setImageResource(res); setColorFilter(tint); layoutParams = LinearLayout.LayoutParams(dp(size), dp(size)) }
     // intestazione
     val clock = TextView(this).apply { textSize = 15f; setTextColor(soft) }
@@ -246,7 +251,7 @@ fun MainActivity.openPlayer() {
             sourceName.text = if (web) "YouTube Music" else if (ctl?.currentMediaItem?.mediaId?.startsWith("radio:") == true) "Radio" else "Podcast"
             sourcePill.text = sourceName.text
             art.setImageDrawable(null)
-            if (info.third != null) Img.load(info.third!!, art)
+            if (info.third != null) { Img.load(info.third!!, art); Img.load(info.third!!, backdrop) }
             buildChips(); updateHeart()
             lyricsBox.removeAllViews(); lines = emptyList(); lineViews = emptyList(); lyricsLoaded = false; lyricsBox.visibility = View.GONE
             // il testo si cerca solo se l'hai chiesto (pulsante «Testo»); cambiando brano lo cerca di nuovo
