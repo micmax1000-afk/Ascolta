@@ -222,24 +222,26 @@ fun MainActivity.buildMusicTab(): View {
     val w = musicWebView()
     (w.parent as? android.view.ViewGroup)?.removeView(w)
 
-    // ricerca nativa: campo, dettatura vocale e tasto Cerca
+    // ricerca nativa compatta in alto: pillola, dettatura vocale e tasto Cerca
     val searchField = field("Cerca musica, artisti, album…", null).apply {
         setSingleLine(); imeOptions = android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH
+        textSize = 16f; setTextColor(col(R.color.text)); setHintTextColor(col(R.color.muted))
+        background = roundBg(col(R.color.icbg), 28); gravity = Gravity.CENTER_VERTICAL
+        setPadding(dp(18), 0, dp(12), 0)
         setOnEditorActionListener { _, _, _ -> searchMusic(text.toString()); true }
     }
-    val searchRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; setPadding(dp(10), dp(1), dp(10), dp(1)) }
-    searchField.setPadding(dp(12), dp(5), dp(12), dp(5))
-    searchField.minHeight = dp(46)
-    searchRow.addView(searchField, LinearLayout.LayoutParams(0, dp(48), 1f))
+    val searchRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; setPadding(dp(12), dp(6), dp(12), dp(2)) }
+    searchRow.addView(searchField, LinearLayout.LayoutParams(0, dp(52), 1f))
     searchRow.addView(TextView(this).apply {
-        text = "🎤"; textSize = 21f; gravity = Gravity.CENTER; contentDescription = "Cerca con la voce"
+        text = "🎤"; textSize = 20f; gravity = Gravity.CENTER; contentDescription = "Cerca con la voce"
+        background = roundBg(col(R.color.icbg), 26); isClickable = true; isFocusable = true
         setOnClickListener { startVoiceSearch() }
-    }, LinearLayout.LayoutParams(dp(44), dp(44)))
+    }, LinearLayout.LayoutParams(dp(52), dp(52)).apply { marginStart = dp(8) })
     searchRow.addView(MaterialButton(this).apply {
-        text = "Cerca"; isAllCaps = false
+        text = "Cerca"; isAllCaps = false; textSize = 16f; cornerRadius = dp(26)
         setOnClickListener { searchMusic(searchField.text.toString()) }
-    }, LinearLayout.LayoutParams(-2, dp(44)))
-    root.addView(searchRow, LinearLayout.LayoutParams(-1, dp(50)))
+    }, LinearLayout.LayoutParams(-2, dp(52)).apply { marginStart = dp(8) })
+    root.addView(searchRow, LinearLayout.LayoutParams(-1, dp(60)))
 
     // cronologia locale delle ricerche (tocca per cercare di nuovo, ✕ per svuotarla)
     val historyBox = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
