@@ -367,7 +367,8 @@ class MainActivity : AppCompatActivity() {
         val chrome = buildChrome()
         ViewCompat.setOnApplyWindowInsetsListener(chrome) { view, insets ->
             val safe = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
-            view.setPadding(0, safe.top, 0, safe.bottom)
+            val ime = insets.getInsets(WindowInsetsCompat.Type.ime())
+            view.setPadding(0, safe.top, 0, maxOf(safe.bottom, ime.bottom))
             insets
         }
         setContentView(chrome)
