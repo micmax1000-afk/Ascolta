@@ -51,16 +51,16 @@ fun MainActivity.openPlayer() {
     root.addView(ScrollView(this).apply { addView(body) }, LinearLayout.LayoutParams(-1, 0, 1f))
 
     // copertina quadrata con la nota musicale di riserva
-    val side = (resources.displayMetrics.widthPixels - dp(48)).coerceAtMost(dp(340))
+    val side = (resources.displayMetrics.widthPixels - dp(72)).coerceAtMost(dp(304))
     val coverBox = FrameLayout(this).apply {
-        background = roundBg(0x33000000, 24)
+        background = roundBg(0x44000000, 28)
         clipToOutline = true
-        elevation = dp(8).toFloat()
+        elevation = dp(12).toFloat()
     }
     coverBox.addView(ImageView(this).apply { setImageResource(R.drawable.ic_note); setColorFilter(0x66FFFFFF); setPadding(side / 4, side / 4, side / 4, side / 4) }, FrameLayout.LayoutParams(-1, -1))
     val art = ImageView(this).apply { scaleType = ImageView.ScaleType.CENTER_CROP }
     coverBox.addView(art, FrameLayout.LayoutParams(-1, -1))
-    body.addView(coverBox, LinearLayout.LayoutParams(side, side).apply { gravity = Gravity.CENTER_HORIZONTAL; topMargin = dp(6); bottomMargin = dp(20) })
+    body.addView(coverBox, LinearLayout.LayoutParams(side, side).apply { gravity = Gravity.CENTER_HORIZONTAL; topMargin = dp(6); bottomMargin = dp(16) })
 
     // titolo + cuore
     val titleRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
@@ -70,7 +70,13 @@ fun MainActivity.openPlayer() {
     titleCol.addView(title); titleCol.addView(sub)
     val heart = ImageView(this).apply { setImageResource(R.drawable.ic_heart); setPadding(dp(8), dp(8), dp(8), dp(8)); contentDescription = "Preferita"; visibility = View.GONE }
     titleRow.addView(titleCol, LinearLayout.LayoutParams(0, -2, 1f)); titleRow.addView(heart, LinearLayout.LayoutParams(dp(48), dp(48)))
-    body.addView(titleRow)
+    val trackPanel = LinearLayout(this).apply {
+        orientation = LinearLayout.VERTICAL
+        background = roundBg(0x22FFFFFF, 20)
+        setPadding(dp(16), dp(13), dp(12), dp(11))
+    }
+    trackPanel.addView(titleRow)
+    body.addView(trackPanel, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(10) })
 
     // avanzamento
     val seek = SeekBar(this).apply {
@@ -81,7 +87,14 @@ fun MainActivity.openPlayer() {
     val durT = TextView(this).apply { textSize = 12.5f; setTextColor(soft); gravity = Gravity.END }
     val times = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
     times.addView(posT, LinearLayout.LayoutParams(0, -2, 1f)); times.addView(durT, LinearLayout.LayoutParams(0, -2, 1f))
-    body.addView(seek, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(14) }); body.addView(times)
+    val progressPanel = LinearLayout(this).apply {
+        orientation = LinearLayout.VERTICAL
+        background = roundBg(0x16FFFFFF, 18)
+        setPadding(dp(14), dp(8), dp(14), dp(9))
+        addView(seek, LinearLayout.LayoutParams(-1, -2))
+        addView(times, LinearLayout.LayoutParams(-1, -2))
+    }
+    body.addView(progressPanel, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(10) })
 
     // comandi
     val ctrl = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
@@ -98,7 +111,12 @@ fun MainActivity.openPlayer() {
     val next = transport(R.drawable.ic_next) { if (active == "web") musicWeb?.evaluateJavascript(MusicWeb.command("next"), null) else if (!playNextInQueue()) toast("La coda è vuota") }
     val fwd = skipBtn(R.drawable.ic_fwd, "30") { ctl?.seekForward() }
     cell(back); cell(prev); cell(play, 80, 80); cell(next); cell(fwd)
-    body.addView(ctrl, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(10) })
+    val transportPanel = FrameLayout(this).apply {
+        background = roundBg(0x22FFFFFF, 22)
+        setPadding(dp(5), dp(4), dp(5), dp(4))
+        addView(ctrl, FrameLayout.LayoutParams(-1, -2, Gravity.CENTER))
+    }
+    body.addView(transportPanel, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(8) })
 
     // pulsanti
     val chips = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER; setPadding(0, dp(10), 0, dp(4)) }
@@ -114,7 +132,14 @@ fun MainActivity.openPlayer() {
     volRow.addView(TextView(this).apply { text = "🔈"; textSize = 18f })
     volRow.addView(vol, LinearLayout.LayoutParams(0, -2, 1f))
     volRow.addView(TextView(this).apply { text = "🔊"; textSize = 18f })
-    body.addView(volRow, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(6) })
+    val volumePanel = LinearLayout(this).apply {
+        orientation = LinearLayout.VERTICAL
+        background = roundBg(0x16FFFFFF, 18)
+        setPadding(dp(14), dp(8), dp(14), dp(8))
+        addView(TextView(this@openPlayer).apply { text = "VOLUME DEL DISPOSITIVO"; textSize = 10f; letterSpacing = .12f; setTextColor(soft); setTypeface(typeface, android.graphics.Typeface.BOLD); setPadding(0, 0, 0, dp(4)) })
+        addView(volRow, LinearLayout.LayoutParams(-1, -2))
+    }
+    body.addView(volumePanel, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8) })
     val lyricsBox = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL; background = roundBg(0x1AFFFFFF, 16); setPadding(dp(12), dp(10), dp(12), dp(10)); visibility = View.GONE }
     body.addView(lyricsBox, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(14) })
 
