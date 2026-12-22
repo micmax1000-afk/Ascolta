@@ -42,6 +42,22 @@ private val DAY = SimpleDateFormat("d MMM", Locale.ITALIAN)
 
 fun episodeSub(c: android.content.Context, e: Episode) = listOf(e.podcastTitle, if (e.time > 0) DAY.format(Date(e.time)) else "", minutesLeft(c, e)).filter { it.isNotBlank() }.joinToString(" · ")
 
+/** Tessera editoriale compatta per la nuova home: icona grande, titolo e descrizione. */
+private fun MainActivity.editorialTile(parent: LinearLayout, emoji: String, title: String, subtitle: String, tint: Int, onClick: () -> Unit) {
+    val tile = LinearLayout(this).apply {
+        orientation = LinearLayout.VERTICAL
+        gravity = Gravity.START
+        background = roundBg(tint, 22)
+        setPadding(dp(16), dp(15), dp(12), dp(14))
+        minimumHeight = dp(132)
+        isClickable = true; isFocusable = true; setOnClickListener { onClick() }
+    }
+    tile.addView(TextView(this).apply { text = emoji; textSize = 30f; setPadding(0, 0, 0, dp(9)) })
+    tile.addView(TextView(this).apply { text = title; textSize = 17f; setTypeface(typeface, android.graphics.Typeface.BOLD); setTextColor(android.graphics.Color.WHITE) })
+    tile.addView(TextView(this).apply { text = subtitle; textSize = 12f; setTextColor(0xFFE5ECFF.toInt()); setPadding(0, dp(3), 0, 0) })
+    parent.addView(tile, LinearLayout.LayoutParams(0, -2, 1f).apply { setMargins(dp(4), dp(4), dp(4), dp(4)) })
+}
+
 // ======================= Per te =======================
 
 /** Un grande riquadro bianco: icona a sinistra, titolo, riga piccola, freccia. */
@@ -74,7 +90,50 @@ fun MainActivity.buildHomeTab(): View {
         val musicRecents = MusicStore.recents(this).take(4)
         val hasHistory = recent.isNotEmpty() || last != null || q.isNotEmpty() || resume != null || pins.isNotEmpty() || musicRecents.isNotEmpty()
 
-        // Hero della home: rende subito riconoscibile l'app e porta in primo piano le tre aree audio.
+        // Dashboard editoriale: hero compatto e accesso alle aree come tessere, non come menu in elenco.
+        val hero = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            background = android.graphics.drawable.GradientDrawable(
+                android.graphics.drawable.GradientDrawable.Orientation.TL_BR,
+                intArrayOf(0xFF254F9B.toInt(), 0xFF10264D.toInt())
+            ).apply { cornerRadius = dp(26).toFloat() }
+            setPadding(dp(20), dp(20), dp(20), dp(20))
+            layoutParams = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(12) }
+        }
+        hero.addView(TextView(this).apply { text = "IL TUO AUDIO, SENZA INTERRUZIONI"; textSize = 10.5f; letterSpacing = .13f; setTypeface(typeface, android.graphics.Typeface.BOLD); setTextColor(0xFFBFD2FF.toInt()) })
+        hero.addView(TextView(this).apply { text = if (hasHistory) "Bentornato all'ascolto." else "Cosa vuoi ascoltare?"; textSize = 25f; setTypeface(typeface, android.graphics.Typeface.BOLD); setTextColor(-1); setPadding(0, dp(6), 0, dp(4)) })
+        hero.addView(TextView(this).apply { text = "Podcast, radio in diretta e YouTube Music."; textSize = 13f; setTextColor(0xFFE0E9FF.toInt()) })
+        body.addView(hero)
+
+        val destinations = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        editorialTile(destinations, "🎙️", "Podcast", "Storie e puntate", 0xFF345A83.toInt()) { showTab(2) }
+        editorialTile(destinations, "📻", "Radio", "In diretta", 0xFF315F67.toInt()) { showTab(3) }
+        body.addView(destinations)
+        val musicTile = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
+            background = roundBg(0xFF252F45.toInt(), 20)
+            setPadding(dp(17), dp(13), dp(17), dp(13))
+            layoutParams = LinearLayout.LayoutParams(-1, -2).apply { setMargins(dp(4), dp(3), dp(4), dp(10)) }
+            isClickable = true; isFocusable = true; setOnClickListener { showTab(1) }
+            addView(TextView(this@buildHomeTab).apply { text = "🎵"; textSize = 27f; setPadding(0, 0, dp(13), 0) })
+            addView(LinearLayout(this@buildHomeTab).apply { orientation = LinearLayout.VERTICAL
+                addView(TextView(this@buildHomeTab).apply { text = "YouTube Music"; textSize = 16f; setTypeface(typeface, android.graphics.Typeface.BOLD); setTextColor(-1) })
+                addView(TextView(this@buildHomeTab).apply { text = "Apri la tua musica"; textSize = 12f; setTextColor(0xFFB9C5DC.toInt()) })
+            }, LinearLayout.LayoutParams(0, -2, 1f))
+            addView(TextView(this@buildHomeTab).apply { text = "↗"; textSize = 22f; setTextColor(-1) })
+        }
+        body.addView(musicTile)
+
+        if (hasHistory) {
+            sectionLabel(body, "RIPRENDI DA DOVE ERI")
+            resume?.let { r ->
+                val pos = if (r.posMs > 30_000 && r.durMs > 0) " · eri a ${clockText(r.posMs)}" else ""
+                listRow(body, "🎵", "Riprendi la musica", listOf(r.title.ifBlank { MusicLinks.labelFor(r.url) }, r.artist).filter { it.isNotBlank() }.joinToString(" · ") + pos, image = r.art) { openMusicUrl(r.url) }
+            }
+            recent.forEach { e -> listRow(body, "🎙", e.title, episodeSub(this, e), { episodeMenu(e) }, { episodeMenu(e) }, image = e.artwork, actionIcon = "⋮", actionLabel = "Altre azioni") { playEpisode(e) } }
+            last?.let { st -> listRow(body, "📻", st.name, "Ultima radio ascoltata", image = st.favicon) { playStation(st) } }
+            if (q.isNotEmpty()) listRow(body, "📋", "La tua coda · ${q.size}", "Prossimi contenuti in ascolto") { openQueue() }
+        }
         body.addView(LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             background = roundBg(col(R.color.accent), 24)
@@ -304,10 +363,25 @@ fun MainActivity.buildPodcastTab(): View {
             categoryGrid(body)
             return
         }
-        sectionLabel(body, "CHE SEGUI · ${subs.size}")
+        sectionLabel(body, "LA TUA LIBRERIA · ${subs.size}")
+        val shelf = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; setPadding(dp(2), dp(2), dp(2), dp(8)) }
         subs.sortedBy { it.title.lowercase() }.forEach { p ->
-            listRow(body, "🎙", p.title, p.author.ifBlank { null }, { MaterialAlertDialogBuilder(this).setTitle(p.title).setItems(arrayOf("Non seguire più")) { _, _ -> repo.unsubscribe(p.feedUrl); render() }.show() }, image = p.artwork) { openPodcast(p) }
+            val card = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL; layoutParams = LinearLayout.LayoutParams(dp(132), -2).apply { marginEnd = dp(10) }
+                isClickable = true; isFocusable = true; setOnClickListener { openPodcast(p) }
+                val cover = FrameLayout(this@buildPodcastTab).apply {
+                    background = roundBg(col(R.color.icbg), 18); clipToOutline = true
+                    addView(TextView(this@buildPodcastTab).apply { text = "🎙"; textSize = 34f; gravity = Gravity.CENTER }, FrameLayout.LayoutParams(-1, -1))
+                    p.artwork?.let { url -> addView(android.widget.ImageView(this@buildPodcastTab).apply { scaleType = android.widget.ImageView.ScaleType.CENTER_CROP; Img.load(url, this) }, FrameLayout.LayoutParams(-1, -1)) }
+                }
+                addView(cover, LinearLayout.LayoutParams(-1, dp(132)))
+                addView(TextView(this@buildPodcastTab).apply { text = p.title; textSize = 13.5f; setTypeface(typeface, android.graphics.Typeface.BOLD); setTextColor(col(R.color.text)); maxLines = 2; setPadding(dp(2), dp(7), dp(2), 0) })
+                addView(TextView(this@buildPodcastTab).apply { text = p.author.ifBlank { "Podcast seguito" }; textSize = 11.5f; setTextColor(col(R.color.muted)); maxLines = 1; setPadding(dp(2), dp(2), dp(2), 0) })
+            }
+            shelf.addView(card)
         }
+        body.addView(android.widget.HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false; addView(shelf) })
+        listRow(body, "＋", "Trova altri podcast", "Esplora per argomento o nome") { openPodcastSearch() }
         categoryGrid(body)
     }
     refreshPodcasts = { render() }
