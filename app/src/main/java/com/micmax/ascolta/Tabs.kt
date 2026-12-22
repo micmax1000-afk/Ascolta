@@ -292,8 +292,9 @@ fun MainActivity.buildPodcastTab(): View {
     fun render() {
         body.removeAllViews()
         val q = AudioQueue.list(this)
-        if (q.isNotEmpty()) listRow(body, "📋", "Coda · ${q.size}", "Si ascoltano una dopo l'altra") { openQueue() }
         val subs = repo.subscriptions()
+        featureBanner(body, "Il tuo ascolto", "I tuoi podcast", if (subs.isEmpty()) "Scopri nuove voci e segui i programmi che ami." else "${subs.size} programmi seguiti · nuove puntate a portata di mano", "🎙️")
+        if (q.isNotEmpty()) listRow(body, "📋", "Coda · ${q.size}", "Si ascoltano una dopo l'altra") { openQueue() }
         if (subs.isEmpty()) {
             hintLabel(body, "Non segui ancora nessun podcast.")
             listRow(body, "🔍", "Cerca un podcast", "Per nome o argomento") { openPodcastSearch() }
@@ -432,6 +433,7 @@ fun MainActivity.buildRadioTab(): View {
     fun render() {
         body.removeAllViews()
         val favs = repo.favoriteStations()
+        featureBanner(body, "In diretta", "Le tue radio", if (favs.isEmpty()) "Esplora le stazioni e salva le tue preferite." else "${favs.size} stazioni salvate · ascolta con un tocco", "📻")
         if (favs.isNotEmpty()) {
             sectionLabel(body, "PREFERITE")
             favs.forEach { s -> stationRow(body, s, listOf(s.state, s.tags.split(',').firstOrNull().orEmpty()).filter { it.isNotBlank() }.joinToString(" · ").ifBlank { null }, "⭐") }
