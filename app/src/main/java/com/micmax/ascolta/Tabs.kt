@@ -125,14 +125,24 @@ private fun MainActivity.title(parent: LinearLayout, text: String) {
     })
 }
 
-private fun MainActivity.cover(image: String?, icon: Int, radius: Int): FrameLayout = FrameLayout(this).apply {
-    background = roundBg(col(R.color.icbg), radius); clipToOutline = true
-    addView(android.widget.ImageView(context).apply { setImageResource(icon); setColorFilter(col(R.color.accent)) }, FrameLayout.LayoutParams(dp(56), dp(56), Gravity.CENTER))
+private fun MainActivity.cover(image: String?, icon: Int, radius: Int, label: String? = null): FrameLayout = FrameLayout(this).apply {
+    background = android.graphics.drawable.GradientDrawable(
+        android.graphics.drawable.GradientDrawable.Orientation.TL_BR,
+        intArrayOf(col(R.color.accent), 0xFF10264A.toInt())
+    ).apply { cornerRadius = dp(radius).toFloat() }
+    clipToOutline = true
+    val initials = label.orEmpty().split(' ', '-', '_').filter { it.isNotBlank() }.take(2)
+        .joinToString("") { it.first().uppercase() }.ifBlank { "♪" }
+    addView(TextView(context).apply {
+        text = initials; textSize = 30f; gravity = Gravity.CENTER
+        setTypeface(typeface, android.graphics.Typeface.BOLD); setTextColor(0xCCFFFFFF.toInt())
+    }, FrameLayout.LayoutParams(-1, -1))
+    addView(android.widget.ImageView(context).apply { setImageResource(icon); setColorFilter(0x99FFFFFF.toInt()) }, FrameLayout.LayoutParams(dp(30), dp(30), Gravity.BOTTOM or Gravity.END).apply { setMargins(0, 0, dp(8), dp(8)) })
     if (!image.isNullOrBlank()) addView(android.widget.ImageView(context).apply { scaleType = android.widget.ImageView.ScaleType.CENTER_CROP; Img.load(image, this) }, FrameLayout.LayoutParams(-1, -1))
 }
 
 private fun MainActivity.hero(parent: LinearLayout, image: String?, icon: Int, name: String, sub: String, onClick: () -> Unit) {
-    val card = cover(image, icon, 24)
+    val card = cover(image, icon, 24, name)
     card.addView(LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL; setPadding(dp(18), dp(36), dp(18), dp(16))
         background = android.graphics.drawable.GradientDrawable(android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(0, 0xEE000000.toInt()))
@@ -155,7 +165,7 @@ private fun MainActivity.tile(row: LinearLayout, image: String?, icon: Int, name
         orientation = LinearLayout.VERTICAL; isClickable = true; isFocusable = true; setOnClickListener { onClick() }
         if (onLong != null) setOnLongClickListener { onLong(); true }
     }
-    box.addView(cover(image, icon, 16), LinearLayout.LayoutParams(dp(140), dp(140)))
+    box.addView(cover(image, icon, 16, name), LinearLayout.LayoutParams(dp(140), dp(140)))
     box.addView(TextView(this).apply { text = name; textSize = 14f; maxLines = 2; ellipsize = android.text.TextUtils.TruncateAt.END; setTextColor(col(R.color.text)); setPadding(0, dp(8), 0, 0) })
     box.addView(TextView(this).apply { text = sub; textSize = 12f; maxLines = 1; setTextColor(col(R.color.muted)) })
     row.addView(box, LinearLayout.LayoutParams(dp(140), -2).apply { marginEnd = dp(14) })
@@ -174,7 +184,7 @@ private fun MainActivity.coverGrid(parent: LinearLayout, items: List<Triple<Stri
             setOnClickListener { onClick(i) }
             if (onLong != null) setOnLongClickListener { onLong(i); true }
         }
-        val box = cover(image, icon, 18)
+        val box = cover(image, icon, 18, name)
         if (badge != null) box.addView(TextView(this).apply {
             text = badge; textSize = 9.5f; setTextColor(android.graphics.Color.WHITE)
             setTypeface(typeface, android.graphics.Typeface.BOLD); background = roundBg(0xCCB3261E.toInt(), 10)
@@ -346,7 +356,7 @@ fun MainActivity.buildPodcastTab(): View {
                     orientation = LinearLayout.VERTICAL; isClickable = true; isFocusable = true
                     setOnClickListener { playEpisode(e) }; setOnLongClickListener { episodeMenu(e); true }
                 }
-                box.addView(cover(e.artwork, R.drawable.ic_tab_mic, 16), LinearLayout.LayoutParams(dp(140), dp(140)))
+                box.addView(cover(e.artwork, R.drawable.ic_tab_mic, 16, e.podcastTitle), LinearLayout.LayoutParams(dp(140), dp(140)))
                 val dur = e.durationSec * 1000L; val pos = AudioStore.position(this, e.id)
                 if (dur > 0 && pos > 0) box.addView(progressBar(pos.toDouble() / dur, col(R.color.accent)))
                 box.addView(TextView(this).apply { text = e.title; textSize = 14f; maxLines = 2; ellipsize = android.text.TextUtils.TruncateAt.END; setTextColor(col(R.color.text)); setPadding(0, dp(6), 0, 0) })
