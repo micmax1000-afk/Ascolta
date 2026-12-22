@@ -523,20 +523,49 @@ fun MainActivity.buildRadioTab(): View {
     fun render() {
         body.removeAllViews()
         val favs = repo.favoriteStations()
-        featureBanner(body, "In diretta", "Le tue radio", if (favs.isEmpty()) "Esplora le stazioni e salva le tue preferite." else "${favs.size} stazioni salvate · ascolta con un tocco", "📻")
-        if (favs.isNotEmpty()) {
-            sectionLabel(body, "PREFERITE")
-            favs.forEach { s -> stationRow(body, s, listOf(s.state, s.tags.split(',').firstOrNull().orEmpty()).filter { it.isNotBlank() }.joinToString(" · ").ifBlank { null }, "⭐") }
+        val radioHero = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            background = android.graphics.drawable.GradientDrawable(android.graphics.drawable.GradientDrawable.Orientation.TL_BR, intArrayOf(0xFF176B72.toInt(), 0xFF123B52.toInt())).apply { cornerRadius = dp(26).toFloat() }
+            setPadding(dp(20), dp(20), dp(20), dp(20))
+            layoutParams = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(14) }
+            addView(TextView(this@buildRadioTab).apply { text = "RADIO · LIVE"; textSize = 10.5f; letterSpacing = .14f; setTypeface(typeface, android.graphics.Typeface.BOLD); setTextColor(0xFFBDEBE7.toInt()) })
+            addView(TextView(this@buildRadioTab).apply { text = "Il mondo, in diretta."; textSize = 25f; setTypeface(typeface, android.graphics.Typeface.BOLD); setTextColor(-1); setPadding(0, dp(5), 0, dp(4)) })
+            addView(TextView(this@buildRadioTab).apply { text = if (favs.isEmpty()) "Scopri nuove stazioni e crea la tua selezione." else "${favs.size} stazioni nella tua raccolta."; textSize = 13f; setTextColor(0xFFE0F4F2.toInt()) })
         }
-        sectionLabel(body, "SCOPRI")
-        listRow(body, "🇮🇹", "Le più ascoltate in Italia", null) { openStations("Radio in Italia") { repo.nationalStations() } }
-        listRow(body, "🗺", "Per regione", null) {
-            MaterialAlertDialogBuilder(this).setTitle("Regione").setItems(AudioRepository.REGIONS.map { it.first }.toTypedArray()) { _, w ->
-                val r = AudioRepository.REGIONS[w]; openStations("Radio · ${r.first}") { repo.regionStations(r.second) }
+        body.addView(radioHero)
+        if (favs.isNotEmpty()) {
+            sectionLabel(body, "ACCESSO RAPIDO")
+            val grid = android.widget.GridLayout(this).apply { columnCount = 2 }
+            favs.take(8).forEach { station ->
+                val tile = LinearLayout(this).apply {
+                    orientation = LinearLayout.VERTICAL; background = roundBg(col(R.color.card), 20, col(R.color.stroke))
+                    setPadding(dp(13), dp(13), dp(11), dp(12)); minimumHeight = dp(112)
+                    isClickable = true; isFocusable = true; setOnClickListener { playStation(station) }
+                    val art = FrameLayout(this@buildRadioTab).apply {
+                        background = roundBg(col(R.color.icbg), 14); clipToOutline = true
+                        addView(TextView(this@buildRadioTab).apply { text = "📻"; textSize = 24f; gravity = Gravity.CENTER }, FrameLayout.LayoutParams(-1, -1))
+                        station.favicon?.let { url -> addView(android.widget.ImageView(this@buildRadioTab).apply { scaleType = android.widget.ImageView.ScaleType.CENTER_CROP; Img.load(url, this) }, FrameLayout.LayoutParams(-1, -1)) }
+                    }
+                    addView(art, LinearLayout.LayoutParams(dp(48), dp(48)))
+                    addView(TextView(this@buildRadioTab).apply { text = station.name; textSize = 14f; setTypeface(typeface, android.graphics.Typeface.BOLD); setTextColor(col(R.color.text)); maxLines = 2; setPadding(0, dp(8), 0, 0) })
+                    addView(TextView(this@buildRadioTab).apply { text = "●  ASCOLTA"; textSize = 10f; letterSpacing = .08f; setTypeface(typeface, android.graphics.Typeface.BOLD); setTextColor(0xFF249A83.toInt()); setPadding(0, dp(5), 0, 0) })
+                }
+                grid.addView(tile, android.widget.GridLayout.LayoutParams().apply { width = 0; columnSpec = android.widget.GridLayout.spec(android.widget.GridLayout.UNDEFINED, 1f); setMargins(dp(4), dp(4), dp(4), dp(4)) })
+            }
+            body.addView(grid)
+            if (favs.size > 8) { sectionLabel(body, "TUTTE LE PREFERITE"); favs.drop(8).forEach { station -> stationRow(body, station, station.state.ifBlank { null }, "⭐") } }
+        }
+        sectionLabel(body, "ESPLORA LE STAZIONI")
+        val discover = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        editorialTile(discover, "🇮🇹", "Italia", "Le più ascoltate", 0xFF315F67.toInt()) { openStations("Radio in Italia") { repo.nationalStations() } }
+        editorialTile(discover, "🗺️", "Regioni", "Vicino a te", 0xFF345A83.toInt()) {
+            MaterialAlertDialogBuilder(this@buildRadioTab).setTitle("Regione").setItems(AudioRepository.REGIONS.map { it.first }.toTypedArray()) { _, w ->
+                val region = AudioRepository.REGIONS[w]; openStations("Radio · ${region.first}") { repo.regionStations(region.second) }
             }.show()
         }
-        listRow(body, "🔍", "Cerca una radio", "Per nome") { openStationSearch() }
-        if (favs.isEmpty()) hintLabel(body, "Tocca ☆ accanto a una radio per metterla tra le preferite.")
+        body.addView(discover)
+        listRow(body, "🔍", "Cerca una stazione", "Per nome o emittente") { openStationSearch() }
+        if (favs.isEmpty()) hintLabel(body, "Quando trovi una radio che ti piace, aggiungila ai preferiti con ☆.")
     }
     refreshRadio = { render() }
     render()
