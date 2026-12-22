@@ -314,16 +314,42 @@ class MainActivity : AppCompatActivity() {
         miniPlay = ImageView(this).apply { setColorFilter(0xFF1D2A44.toInt()); setPadding(dp(8), dp(8), dp(8), dp(8)); background = roundBg(android.graphics.Color.WHITE, 22); contentDescription = "Avvia o ferma"; setOnClickListener { togglePlay() } }
         mini.addView(miniPlay, LinearLayout.LayoutParams(dp(44), dp(44)))
         outer.addView(mini, LinearLayout.LayoutParams(-1, -2).apply { setMargins(dp(8), dp(4), dp(8), dp(4)) })
-        tabBar = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; setBackgroundColor(col(R.color.card)); setPadding(dp(4), dp(2), dp(4), dp(2)) }
+        tabBar = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER
+            background = roundBg(col(R.color.card), 22, col(R.color.stroke))
+            elevation = dp(5).toFloat()
+            setPadding(dp(5), dp(5), dp(5), dp(5))
+        }
         tabLabels.forEachIndexed { i, t ->
             tabBar.addView(LinearLayout(this).apply {
-                orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER; setPadding(0, dp(8), 0, dp(8)); tag = i
-                addView(ImageView(this@MainActivity).apply { setImageResource(tabIcons[i]) }, LinearLayout.LayoutParams(dp(56), dp(30)).apply { gravity = Gravity.CENTER_HORIZONTAL })
-                addView(TextView(this@MainActivity).apply { text = t; textSize = 11.5f; gravity = Gravity.CENTER; setPadding(0, dp(2), 0, 0) })
+                orientation = LinearLayout.VERTICAL
+                gravity = Gravity.CENTER
+                setPadding(dp(2), dp(5), dp(2), dp(5))
+                tag = i
+                isClickable = true
+                isFocusable = true
+                val icon = ImageView(this@MainActivity).apply {
+                    setImageResource(tabIcons[i])
+                    scaleType = ImageView.ScaleType.FIT_CENTER
+                    setPadding(dp(6), dp(5), dp(6), dp(5))
+                    background = roundBg(col(R.color.icbg), 12)
+                    layoutParams = LinearLayout.LayoutParams(dp(34), dp(32))
+                }
+                addView(icon)
+                addView(TextView(this@MainActivity).apply {
+                    text = t
+                    textSize = 11.5f
+                    gravity = Gravity.CENTER
+                    maxLines = 1
+                    setPadding(0, dp(3), 0, 0)
+                })
                 setOnClickListener { showTab(i) }
             }, LinearLayout.LayoutParams(0, -2, 1f))
         }
-        outer.addView(tabBar, LinearLayout.LayoutParams(-1, -2))
+        outer.addView(tabBar, LinearLayout.LayoutParams(-1, -2).apply {
+            setMargins(dp(10), dp(5), dp(10), dp(7))
+        })
         return outer
     }
 
@@ -331,8 +357,14 @@ class MainActivity : AppCompatActivity() {
         tab = i
         for (k in 0 until tabBar.childCount) (tabBar.getChildAt(k) as LinearLayout).apply {
             val on = k == i
-            (getChildAt(0) as ImageView).apply { setColorFilter(if (on) col(R.color.accent) else col(R.color.muted)); background = if (on) roundBg(col(R.color.icbg), 16) else null }
-            (getChildAt(1) as TextView).apply { setTextColor(if (on) col(R.color.accent) else col(R.color.muted)); setTypeface(null, if (on) android.graphics.Typeface.BOLD else android.graphics.Typeface.NORMAL) }
+            (getChildAt(0) as ImageView).apply {
+                setColorFilter(if (on) col(R.color.accent) else col(R.color.muted))
+                background = if (on) roundBg(col(R.color.icbg), 12) else null
+            }
+            (getChildAt(1) as TextView).apply {
+                setTextColor(if (on) col(R.color.accent) else col(R.color.muted))
+                setTypeface(null, if (on) android.graphics.Typeface.BOLD else android.graphics.Typeface.NORMAL)
+            }
         }
         val v = tabViews[i] ?: when (i) { 0 -> buildHomeTab(); 1 -> buildMusicTab(); 2 -> buildPodcastTab(); else -> buildRadioTab() }.also { tabViews[i] = it }
         val base = stack.firstOrNull()?.view as? FrameLayout ?: return
