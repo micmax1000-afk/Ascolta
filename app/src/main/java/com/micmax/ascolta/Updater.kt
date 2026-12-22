@@ -30,6 +30,16 @@ object UpdateLogic {
     /** Le versioni di prova (chiave di firma temporanea) non si propongono mai. */
     fun isProva(tag: String): Boolean = tag.contains("-prova")
 
+    /** Gli APK possono arrivare solo dai domini HTTPS ufficiali usati da GitHub Releases. */
+    fun isAllowedDownloadUrl(raw: String?): Boolean {
+        val uri = try { java.net.URI(raw ?: return false) } catch (_: Exception) { return false }
+        val host = uri.host?.lowercase() ?: return false
+        return uri.scheme.equals("https", ignoreCase = true) && uri.userInfo == null &&
+            (uri.port == -1 || uri.port == 443) && host in setOf(
+                "github.com", "release-assets.githubusercontent.com", "objects.githubusercontent.com"
+            )
+    }
+
     /** Legge il JSON di una release GitHub. Null se manca l'APK o il numero di build. */
     fun parseRelease(json: String): Release? = runCatching {
         val o = JsonParser.parseString(json).asJsonObject
@@ -37,11 +47,13 @@ object UpdateLogic {
         val code = codeFromTag(tag) ?: return null
         val asset = o.getAsJsonArray("assets")?.map { it.asJsonObject }
             ?.firstOrNull { it.get("name")?.asString?.endsWith(".apk") == true } ?: return null
+        val apkUrl = asset.get("browser_download_url")?.asString ?: return null
+        if (!isAllowedDownloadUrl(apkUrl)) return null
         Release(
             tag = tag, code = code,
             name = o.get("name")?.takeIf { !it.isJsonNull }?.asString ?: tag,
             notes = o.get("body")?.takeIf { !it.isJsonNull }?.asString.orEmpty(),
-            apkUrl = asset.get("browser_download_url").asString,
+            apkUrl = apkUrl,
             size = asset.get("size")?.asLong ?: 0L
         )
     }.getOrNull()
@@ -101,6 +113,7 @@ object Updater {
         val dir = File(c.cacheDir, "update").apply { mkdirs(); listFiles()?.forEach { it.delete() } }
         val out = File(dir, "ascolta-${r.code}.apk")
         var url = r.apkUrl
+        if (!UpdateLogic.isAllowedDownloadUrl(url)) error("Indirizzo di download non autorizzato")
         var conn: java.net.HttpURLConnection
         var hops = 0
         while (true) { // GitHub rimanda al suo server dei file: seguiamo i rimandi a mano (https -> https)
@@ -110,8 +123,12 @@ object Updater {
             conn.setRequestProperty("User-Agent", "Ascolta-Updater")
             val code = conn.responseCode
             if (code in 300..399 && hops++ < 5) {
-                url = conn.getHeaderField("Location") ?: run { conn.disconnect(); error("Download non riuscito (HTTP $code)") }
-                conn.disconnect(); continue
+                val location = conn.getHeaderField("Location") ?: run { conn.disconnect(); error("Download non riuscito (HTTP $code)") }
+                val nextUrl = runCatching { java.net.URL(java.net.URL(url), location).toString() }.getOrNull()
+                conn.disconnect()
+                if (!UpdateLogic.isAllowedDownloadUrl(nextUrl)) error("Reindirizzamento di download non autorizzato")
+                url = nextUrl!!
+                continue
             }
             if (code != 200) { conn.disconnect(); error("Download non riuscito (HTTP $code)") }
             break
@@ -129,6 +146,10 @@ object Updater {
             }
         }
         conn.disconnect()
+        if (!out.isFile || out.length() <= 0L || (r.size > 0L && out.length() != r.size)) {
+            out.delete()
+            error("Download incompleto o dimensione non valida")
+        }
         return out
     }
 
