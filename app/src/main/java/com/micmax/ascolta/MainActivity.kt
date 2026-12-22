@@ -302,35 +302,38 @@ class MainActivity : AppCompatActivity() {
         outer.addView(host, LinearLayout.LayoutParams(-1, 0, 1f))
         mini = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
-            background = roundBg(col(R.color.card), 20, col(R.color.stroke))
-            setPadding(dp(10), dp(8), dp(10), dp(8)); visibility = View.GONE
-            elevation = dp(7).toFloat()
+            background = android.graphics.drawable.GradientDrawable(
+                android.graphics.drawable.GradientDrawable.Orientation.LEFT_RIGHT,
+                intArrayOf(0xFF1D4E9E.toInt(), 0xFF10264A.toInt())
+            ).apply { cornerRadius = dp(22).toFloat() }
+            setPadding(dp(10), dp(9), dp(10), dp(9)); visibility = View.GONE
+            elevation = dp(9).toFloat()
             isClickable = true; isFocusable = true
             setOnClickListener { openPlayer() }
         }
-        miniArt = ImageView(this).apply { scaleType = ImageView.ScaleType.CENTER_CROP; background = roundBg(col(R.color.icbg), 12); clipToOutline = true }
-        mini.addView(miniArt, LinearLayout.LayoutParams(dp(46), dp(46)).apply { marginEnd = dp(12) })
+        miniArt = ImageView(this).apply { scaleType = ImageView.ScaleType.CENTER_CROP; background = roundBg(0x33FFFFFF, 14); clipToOutline = true }
+        mini.addView(miniArt, LinearLayout.LayoutParams(dp(52), dp(52)).apply { marginEnd = dp(12) })
         val txt = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_VERTICAL }
-        miniTitle = TextView(this).apply { textSize = 14.5f; setTextColor(col(R.color.text)); setTypeface(typeface, android.graphics.Typeface.BOLD); maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END }
-        miniSub = TextView(this).apply { textSize = 12f; setTextColor(col(R.color.muted)); maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END }
+        miniTitle = TextView(this).apply { textSize = 15f; setTextColor(android.graphics.Color.WHITE); setTypeface(typeface, android.graphics.Typeface.BOLD); maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END }
+        miniSub = TextView(this).apply { textSize = 12.5f; setTextColor(0xFFB9C9E8.toInt()); maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END }
         txt.addView(miniTitle); txt.addView(miniSub)
         mini.addView(txt, LinearLayout.LayoutParams(0, -2, 1f))
         miniPlay = ImageView(this).apply {
-            setColorFilter(android.graphics.Color.WHITE)
-            setPadding(dp(10), dp(10), dp(10), dp(10))
-            background = roundBg(col(R.color.accent), 24)
+            setColorFilter(0xFF10264A.toInt())
+            setPadding(dp(13), dp(13), dp(13), dp(13))
+            background = roundBg(android.graphics.Color.WHITE, 28)
             contentDescription = "Avvia o ferma"
             isClickable = true; isFocusable = true
             setOnClickListener { togglePlay() }
         }
-        mini.addView(miniPlay, LinearLayout.LayoutParams(dp(44), dp(44)))
+        mini.addView(miniPlay, LinearLayout.LayoutParams(dp(52), dp(52)))
         outer.addView(mini, LinearLayout.LayoutParams(-1, -2).apply { setMargins(dp(12), dp(6), dp(12), dp(7)) })
         tabBar = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER
-            background = roundBg(col(R.color.card), 22, col(R.color.stroke))
-            elevation = dp(5).toFloat()
-            setPadding(dp(5), dp(5), dp(5), dp(5))
+            background = roundBg(col(R.color.card), 28, col(R.color.stroke))
+            elevation = dp(7).toFloat()
+            setPadding(dp(6), dp(6), dp(6), dp(6))
         }
         tabLabels.forEachIndexed { i, t ->
             tabBar.addView(LinearLayout(this).apply {
@@ -343,9 +346,9 @@ class MainActivity : AppCompatActivity() {
                 val icon = ImageView(this@MainActivity).apply {
                     setImageResource(tabIcons[i])
                     scaleType = ImageView.ScaleType.FIT_CENTER
-                    setPadding(dp(6), dp(5), dp(6), dp(5))
-                    background = roundBg(col(R.color.icbg), 12)
-                    layoutParams = LinearLayout.LayoutParams(dp(34), dp(32))
+                    setPadding(dp(10), dp(7), dp(10), dp(7))
+                    background = roundBg(col(R.color.icbg), 18)
+                    layoutParams = LinearLayout.LayoutParams(dp(46), dp(36))
                 }
                 addView(icon)
                 addView(TextView(this@MainActivity).apply {
@@ -369,8 +372,8 @@ class MainActivity : AppCompatActivity() {
         for (k in 0 until tabBar.childCount) (tabBar.getChildAt(k) as LinearLayout).apply {
             val on = k == i
             (getChildAt(0) as ImageView).apply {
-                setColorFilter(if (on) col(R.color.accent) else col(R.color.muted))
-                background = if (on) roundBg(col(R.color.icbg), 12) else null
+                setColorFilter(if (on) android.graphics.Color.WHITE else col(R.color.muted))
+                background = if (on) roundBg(col(R.color.accent), 18) else null
             }
             (getChildAt(1) as TextView).apply {
                 setTextColor(if (on) col(R.color.accent) else col(R.color.muted))
