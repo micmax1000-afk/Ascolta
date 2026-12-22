@@ -161,4 +161,3 @@ jobs:
             printf '\n\n(Firmata con una chiave di prova: per installare una versione piu nuova serve disinstallare questa.)\n' >> notes.txt
             gh release create "v${NAME}-prova-b${CODE}" ascolta.apk --prerelease --title "Ascolta $NAME (build $CODE, chiave di prova)" --notes-file notes.txt --target "$GITHUB_SHA"
           fi
-}
