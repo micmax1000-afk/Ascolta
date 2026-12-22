@@ -61,14 +61,18 @@ fun MainActivity.downloadUpdate(r: UpdateLogic.Release) {
                     .setPositiveButton("OK", null).show()
                 return@runOnUiThread
             }
-            if (Updater.sameSignature(this, apk) == false) {
-                MaterialAlertDialogBuilder(this).setTitle("Firma diversa")
+            when (Updater.sameSignature(this, apk)) {
+                true -> {
+                    Updater.rememberNotes(this, r)
+                    runCatching { Updater.install(this, apk) }.onFailure { toast("Impossibile avviare l'installazione") }
+                }
+                false -> MaterialAlertDialogBuilder(this).setTitle("Firma diversa")
                     .setMessage("Questa versione è firmata con una chiave diversa da quella installata: Android chiederà di disinstallare l'app, e i dati andrebbero persi.\n\nPrima esporta i tuoi dati (Impostazioni → «Esporta i miei dati»), poi disinstalla Ascolta e installa la nuova versione.")
                     .setPositiveButton("Esporta i miei dati") { _, _ -> shareFile("ascolta.json", "application/json", Backup.export(this)) }
                     .setNegativeButton("Annulla", null).show()
-            } else {
-                Updater.rememberNotes(this, r)
-                runCatching { Updater.install(this, apk) }.onFailure { toast("Impossibile avviare l'installazione") }
+                null -> MaterialAlertDialogBuilder(this).setTitle("Firma non verificabile")
+                    .setMessage("Non riesco a verificare la firma dell'APK. Per proteggere l'app e i tuoi dati, l'installazione è stata bloccata. Riprova a scaricare l'aggiornamento.")
+                    .setPositiveButton("OK", null).show()
             }
         }
     }.start()

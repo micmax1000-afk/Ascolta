@@ -26,10 +26,14 @@ fun MainActivity.openPlayer() {
     if (nowInfo() == null) { toast("Non sta suonando niente"); return }
     val h = Handler(Looper.getMainLooper())
     val white = android.graphics.Color.WHITE
-    val soft = 0xFFCFC3EA.toInt()
+    val soft = 0xFFB9C9E8.toInt()
     val root = LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL
-        background = android.graphics.drawable.GradientDrawable(android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(0xFF5B2C8F.toInt(), 0xFF241238.toInt(), 0xFF0E0B16.toInt()))
+        // Palette blu notte coerente con la home e la navigazione.
+        background = android.graphics.drawable.GradientDrawable(
+            android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
+            intArrayOf(0xFF183B78.toInt(), 0xFF10264A.toInt(), 0xFF081426.toInt())
+        )
     }
     val scr = Scr(root); scr.isPlayer = true
     fun icon(res: Int, size: Int = 28, tint: Int = white) = ImageView(this).apply { setImageResource(res); setColorFilter(tint); layoutParams = LinearLayout.LayoutParams(dp(size), dp(size)) }
@@ -48,7 +52,11 @@ fun MainActivity.openPlayer() {
 
     // copertina quadrata con la nota musicale di riserva
     val side = (resources.displayMetrics.widthPixels - dp(48)).coerceAtMost(dp(340))
-    val coverBox = FrameLayout(this).apply { background = roundBg(0x33000000, 22); clipToOutline = true }
+    val coverBox = FrameLayout(this).apply {
+        background = roundBg(0x33000000, 24)
+        clipToOutline = true
+        elevation = dp(8).toFloat()
+    }
     coverBox.addView(ImageView(this).apply { setImageResource(R.drawable.ic_note); setColorFilter(0x66FFFFFF); setPadding(side / 4, side / 4, side / 4, side / 4) }, FrameLayout.LayoutParams(-1, -1))
     val art = ImageView(this).apply { scaleType = ImageView.ScaleType.CENTER_CROP }
     coverBox.addView(art, FrameLayout.LayoutParams(-1, -1))

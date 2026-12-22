@@ -2,11 +2,11 @@ name: Build Ascolta APK
 
 on:
   push:
-    branches: [ main ]          # i rami di lavoro si provano con la richiesta di unione (niente verifiche doppie)
+    branches: [ main, 'ascolta-*' ] # verifica anche i rami Ascolta 2.0
   pull_request:
   workflow_dispatch:
 
-concurrency:                    # una nuova verifica sullo stesso ramo ferma quella vecchia
+concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
@@ -27,16 +27,23 @@ jobs:
           distribution: temurin
           java-version: "17"
 
+      - name: Configura Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
+
+      - name: Installa Android 16 SDK
+        run: sdkmanager "platforms;android-36" "build-tools;36.0.0"
+
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v3
 
-      - name: Scarica Gradle 8.2 (con indirizzi di riserva)
+      - name: Scarica Gradle 8.11.1 e verifica SHA-256
         run: |
           set -e
-          SHA=38f66cd6eef217b4c35855bb11ea4e9fbc53594ccccb5fb82dfd317ef8c2c5a3
-          for u in https://services.gradle.org/distributions/gradle-8.2-bin.zip \
-                   https://downloads.gradle.org/distributions/gradle-8.2-bin.zip \
-                   https://mirrors.cloud.tencent.com/gradle/gradle-8.2-bin.zip; do
+          SHA=f397b287023acdba1e9f6fc5ea72d22dd63669d59ed4a289a29b1a76eee151c6
+          for u in https://services.gradle.org/distributions/gradle-8.11.1-bin.zip \
+                   https://downloads.gradle.org/distributions/gradle-8.11.1-bin.zip; do
             for t in 1 2 3; do
               if curl -fsSL --connect-timeout 20 --max-time 300 -o /tmp/gradle.zip "$u"; then
                 if echo "$SHA  /tmp/gradle.zip" | sha256sum -c -; then break 2; fi
@@ -47,7 +54,7 @@ jobs:
           done
           echo "$SHA  /tmp/gradle.zip" | sha256sum -c -
           unzip -q /tmp/gradle.zip -d /tmp
-          echo "/tmp/gradle-8.2/bin" >> "$GITHUB_PATH"
+          echo "/tmp/gradle-8.11.1/bin" >> "$GITHUB_PATH"
 
       - name: Numero di build
         run: echo "ASCOLTA_VERSION_CODE=$((1000 + ${{ github.run_number }}))" >> "$GITHUB_ENV"
@@ -86,7 +93,7 @@ jobs:
           path: app/build/outputs/apk/debug/app-debug.apk
 
   ui-test:
-    name: Prova su telefono virtuale
+    name: Prova su telefono virtuale Android 16
     needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -103,7 +110,7 @@ jobs:
       - name: Avvia l'emulatore e prova l'app
         uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: 34
+          api-level: 36
           target: google_apis
           arch: x86_64
           profile: pixel_4
@@ -111,7 +118,7 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
           script: bash scripts/ui-smoke.sh app-debug.apk
       - name: Pubblica le schermate sul ramo ui-shots (si possono guardare senza scaricare nulla)
-        if: always() && github.event_name == 'push'
+        if: always() && github.event_name == 'push' && github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -133,7 +140,7 @@ jobs:
   publish:
     name: Pubblica la versione
     needs: [build, ui-test]
-    if: github.event_name == 'push'
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     env:
       HAS_KEY: ${{ secrets.ASCOLTA_KEYSTORE_BASE64 != '' }}
@@ -152,7 +159,7 @@ jobs:
           if [ "$HAS_KEY" = "true" ]; then
             gh release create "v${NAME}-b${CODE}" ascolta.apk --title "Ascolta $NAME (build $CODE)" --notes-file notes.txt --target "$GITHUB_SHA"
           else
-            echo "::warning::Mancano i secret ASCOLTA_KEYSTORE_BASE64 e ASCOLTA_KEYSTORE_PASSWORD: la versione e' firmata con una chiave di prova (per aggiornare dovrai disinstallare)"
+            echo "::warning::Mancano i secret ASCOLTA_KEYSTORE_BASE64 e ASCOLTA_KEYSTORE_PASSWORD: la versione e' firmata con una chiave di prova (per installare una versione piu nuova serve disinstallare)"
             printf '\n\n(Firmata con una chiave di prova: per installare una versione piu nuova serve disinstallare questa.)\n' >> notes.txt
             gh release create "v${NAME}-prova-b${CODE}" ascolta.apk --prerelease --title "Ascolta $NAME (build $CODE, chiave di prova)" --notes-file notes.txt --target "$GITHUB_SHA"
           fi

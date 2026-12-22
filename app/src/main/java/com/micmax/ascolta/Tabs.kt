@@ -73,6 +73,34 @@ fun MainActivity.buildHomeTab(): View {
         val pins = MusicStore.pins(this)
         val musicRecents = MusicStore.recents(this).take(4)
         val hasHistory = recent.isNotEmpty() || last != null || q.isNotEmpty() || resume != null || pins.isNotEmpty() || musicRecents.isNotEmpty()
+
+        // Hero della home: rende subito riconoscibile l'app e porta in primo piano le tre aree audio.
+        body.addView(LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            background = roundBg(col(R.color.accent), 24)
+            setPadding(dp(20), dp(18), dp(20), dp(18))
+            layoutParams = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(14) }
+            addView(TextView(this@buildHomeTab).apply {
+                text = "IL TUO SPAZIO AUDIO"
+                textSize = 11f
+                letterSpacing = 0.12f
+                setTypeface(typeface, android.graphics.Typeface.BOLD)
+                setTextColor(0xFFDCE6FF.toInt())
+            })
+            addView(TextView(this@buildHomeTab).apply {
+                text = "Ascolta quello che ami."
+                textSize = 23f
+                setTypeface(typeface, android.graphics.Typeface.BOLD)
+                setTextColor(android.graphics.Color.WHITE)
+                setPadding(0, dp(5), 0, dp(3))
+            })
+            addView(TextView(this@buildHomeTab).apply {
+                text = "Musica, podcast e radio. Tutto in un unico posto."
+                textSize = 13.5f
+                setTextColor(0xFFE7EDFF.toInt())
+            })
+        })
+
         // la prima volta: i tre riquadri grandi spiegano cosa c'è; dopo, quello che stavi ascoltando sta in cima
         if (!hasHistory) {
             bigCard(body, "🎙️", "Podcast", "Cerca e segui i tuoi podcast") { showTab(2) }
@@ -161,17 +189,19 @@ fun MainActivity.buildMusicTab(): View {
         setSingleLine(); imeOptions = android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH
         setOnEditorActionListener { _, _, _ -> searchMusic(text.toString()); true }
     }
-    val searchRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; setPadding(dp(10), dp(8), dp(10), dp(2)) }
-    searchRow.addView(searchField, LinearLayout.LayoutParams(0, -2, 1f))
+    val searchRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; setPadding(dp(10), dp(1), dp(10), dp(1)) }
+    searchField.setPadding(dp(12), dp(5), dp(12), dp(5))
+    searchField.minHeight = dp(46)
+    searchRow.addView(searchField, LinearLayout.LayoutParams(0, dp(48), 1f))
     searchRow.addView(TextView(this).apply {
         text = "🎤"; textSize = 21f; gravity = Gravity.CENTER; contentDescription = "Cerca con la voce"
         setOnClickListener { startVoiceSearch() }
-    }, LinearLayout.LayoutParams(dp(48), dp(48)))
+    }, LinearLayout.LayoutParams(dp(44), dp(44)))
     searchRow.addView(MaterialButton(this).apply {
         text = "Cerca"; isAllCaps = false
         setOnClickListener { searchMusic(searchField.text.toString()) }
-    }, LinearLayout.LayoutParams(-2, -2))
-    root.addView(searchRow)
+    }, LinearLayout.LayoutParams(-2, dp(44)))
+    root.addView(searchRow, LinearLayout.LayoutParams(-1, dp(50)))
 
     // cronologia locale delle ricerche (tocca per cercare di nuovo, ✕ per svuotarla)
     val historyBox = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
@@ -264,8 +294,9 @@ fun MainActivity.buildPodcastTab(): View {
     fun render() {
         body.removeAllViews()
         val q = AudioQueue.list(this)
-        if (q.isNotEmpty()) listRow(body, "📋", "Coda · ${q.size}", "Si ascoltano una dopo l'altra") { openQueue() }
         val subs = repo.subscriptions()
+        featureBanner(body, "Il tuo ascolto", "I tuoi podcast", if (subs.isEmpty()) "Scopri nuove voci e segui i programmi che ami." else "${subs.size} programmi seguiti · nuove puntate a portata di mano", "🎙️")
+        if (q.isNotEmpty()) listRow(body, "📋", "Coda · ${q.size}", "Si ascoltano una dopo l'altra") { openQueue() }
         if (subs.isEmpty()) {
             hintLabel(body, "Non segui ancora nessun podcast.")
             listRow(body, "🔍", "Cerca un podcast", "Per nome o argomento") { openPodcastSearch() }
@@ -290,11 +321,25 @@ private fun MainActivity.categoryGrid(body: LinearLayout) {
     val grid = android.widget.GridLayout(this).apply { columnCount = 2 }
     AudioRepository.CATEGORIES.forEach { (emoji, name, code) ->
         grid.addView(LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; background = roundBg(col(R.color.card), 16, col(R.color.stroke)); setPadding(dp(12), dp(14), dp(8), dp(14))
-            addView(TextView(this@categoryGrid).apply { text = emoji; textSize = 20f }, LinearLayout.LayoutParams(dp(34), -2))
-            addView(TextView(this@categoryGrid).apply { text = name; textSize = 14.5f; setTextColor(col(R.color.text)); setTypeface(typeface, android.graphics.Typeface.BOLD); maxLines = 2 })
+            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
+            background = roundBg(col(R.color.card), 18, col(R.color.stroke))
+            setPadding(dp(14), dp(12), dp(10), dp(12))
+            minimumHeight = dp(68)
+            elevation = dp(2).toFloat()
+            isClickable = true
+            isFocusable = true
+            addView(TextView(this@categoryGrid).apply {
+                text = emoji; textSize = 22f; gravity = Gravity.CENTER
+                background = roundBg(col(R.color.icbg), 12)
+                layoutParams = LinearLayout.LayoutParams(dp(40), dp(40)).apply { marginEnd = dp(10) }
+            })
+            addView(LinearLayout(this@categoryGrid).apply {
+                orientation = LinearLayout.VERTICAL
+                addView(TextView(this@categoryGrid).apply { text = name; textSize = 14.5f; setTextColor(col(R.color.text)); setTypeface(typeface, android.graphics.Typeface.BOLD); maxLines = 2 })
+                addView(TextView(this@categoryGrid).apply { text = "Esplora"; textSize = 11.5f; setTextColor(col(R.color.muted)); setPadding(0, dp(2), 0, 0) })
+            }, LinearLayout.LayoutParams(0, -2, 1f))
             setOnClickListener { openPodcastList("$emoji $name") { repo.topByGenre(code.first, code.second) } }
-        }, android.widget.GridLayout.LayoutParams().apply { width = 0; columnSpec = android.widget.GridLayout.spec(android.widget.GridLayout.UNDEFINED, 1f); setMargins(dp(4), dp(4), dp(4), dp(4)) })
+        }, android.widget.GridLayout.LayoutParams().apply { width = 0; columnSpec = android.widget.GridLayout.spec(android.widget.GridLayout.UNDEFINED, 1f); setMargins(dp(5), dp(5), dp(5), dp(5)) })
     }
     body.addView(grid)
 }
@@ -404,6 +449,7 @@ fun MainActivity.buildRadioTab(): View {
     fun render() {
         body.removeAllViews()
         val favs = repo.favoriteStations()
+        featureBanner(body, "In diretta", "Le tue radio", if (favs.isEmpty()) "Esplora le stazioni e salva le tue preferite." else "${favs.size} stazioni salvate · ascolta con un tocco", "📻")
         if (favs.isNotEmpty()) {
             sectionLabel(body, "PREFERITE")
             favs.forEach { s -> stationRow(body, s, listOf(s.state, s.tags.split(',').firstOrNull().orEmpty()).filter { it.isNotBlank() }.joinToString(" · ").ifBlank { null }, "⭐") }

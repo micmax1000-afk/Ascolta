@@ -21,6 +21,10 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.content.ContextCompat
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.Player
@@ -297,29 +301,66 @@ class MainActivity : AppCompatActivity() {
         host = FrameLayout(this).apply { setBackgroundColor(col(R.color.bg)) }
         outer.addView(host, LinearLayout.LayoutParams(-1, 0, 1f))
         mini = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; background = roundBg(0xFF1D2A44.toInt(), 16); setPadding(dp(10), dp(8), dp(8), dp(8)); visibility = View.GONE
+            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
+            background = roundBg(col(R.color.card), 20, col(R.color.stroke))
+            setPadding(dp(10), dp(8), dp(10), dp(8)); visibility = View.GONE
+            elevation = dp(7).toFloat()
+            isClickable = true; isFocusable = true
             setOnClickListener { openPlayer() }
         }
-        miniArt = ImageView(this).apply { scaleType = ImageView.ScaleType.CENTER_CROP; background = roundBg(col(R.color.accent), 10); clipToOutline = true }
-        mini.addView(miniArt, LinearLayout.LayoutParams(dp(42), dp(42)).apply { marginEnd = dp(10) })
-        val txt = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        miniTitle = TextView(this).apply { textSize = 14.5f; setTextColor(android.graphics.Color.WHITE); setTypeface(typeface, android.graphics.Typeface.BOLD); maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END }
-        miniSub = TextView(this).apply { textSize = 12f; setTextColor(0xFFB9C3D8.toInt()); maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END }
+        miniArt = ImageView(this).apply { scaleType = ImageView.ScaleType.CENTER_CROP; background = roundBg(col(R.color.icbg), 12); clipToOutline = true }
+        mini.addView(miniArt, LinearLayout.LayoutParams(dp(46), dp(46)).apply { marginEnd = dp(12) })
+        val txt = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_VERTICAL }
+        miniTitle = TextView(this).apply { textSize = 14.5f; setTextColor(col(R.color.text)); setTypeface(typeface, android.graphics.Typeface.BOLD); maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END }
+        miniSub = TextView(this).apply { textSize = 12f; setTextColor(col(R.color.muted)); maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END }
         txt.addView(miniTitle); txt.addView(miniSub)
         mini.addView(txt, LinearLayout.LayoutParams(0, -2, 1f))
-        miniPlay = ImageView(this).apply { setColorFilter(0xFF1D2A44.toInt()); setPadding(dp(8), dp(8), dp(8), dp(8)); background = roundBg(android.graphics.Color.WHITE, 22); contentDescription = "Avvia o ferma"; setOnClickListener { togglePlay() } }
+        miniPlay = ImageView(this).apply {
+            setColorFilter(android.graphics.Color.WHITE)
+            setPadding(dp(10), dp(10), dp(10), dp(10))
+            background = roundBg(col(R.color.accent), 24)
+            contentDescription = "Avvia o ferma"
+            isClickable = true; isFocusable = true
+            setOnClickListener { togglePlay() }
+        }
         mini.addView(miniPlay, LinearLayout.LayoutParams(dp(44), dp(44)))
-        outer.addView(mini, LinearLayout.LayoutParams(-1, -2).apply { setMargins(dp(8), dp(4), dp(8), dp(4)) })
-        tabBar = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; setBackgroundColor(col(R.color.card)); setPadding(dp(4), dp(2), dp(4), dp(2)) }
+        outer.addView(mini, LinearLayout.LayoutParams(-1, -2).apply { setMargins(dp(12), dp(6), dp(12), dp(7)) })
+        tabBar = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER
+            background = roundBg(col(R.color.card), 22, col(R.color.stroke))
+            elevation = dp(5).toFloat()
+            setPadding(dp(5), dp(5), dp(5), dp(5))
+        }
         tabLabels.forEachIndexed { i, t ->
             tabBar.addView(LinearLayout(this).apply {
-                orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER; setPadding(0, dp(8), 0, dp(8)); tag = i
-                addView(ImageView(this@MainActivity).apply { setImageResource(tabIcons[i]) }, LinearLayout.LayoutParams(dp(56), dp(30)).apply { gravity = Gravity.CENTER_HORIZONTAL })
-                addView(TextView(this@MainActivity).apply { text = t; textSize = 11.5f; gravity = Gravity.CENTER; setPadding(0, dp(2), 0, 0) })
+                orientation = LinearLayout.VERTICAL
+                gravity = Gravity.CENTER
+                setPadding(dp(2), dp(5), dp(2), dp(5))
+                tag = i
+                isClickable = true
+                isFocusable = true
+                val icon = ImageView(this@MainActivity).apply {
+                    setImageResource(tabIcons[i])
+                    scaleType = ImageView.ScaleType.FIT_CENTER
+                    setPadding(dp(6), dp(5), dp(6), dp(5))
+                    background = roundBg(col(R.color.icbg), 12)
+                    layoutParams = LinearLayout.LayoutParams(dp(34), dp(32))
+                }
+                addView(icon)
+                addView(TextView(this@MainActivity).apply {
+                    text = t
+                    textSize = 11.5f
+                    gravity = Gravity.CENTER
+                    maxLines = 1
+                    setPadding(0, dp(3), 0, 0)
+                })
                 setOnClickListener { showTab(i) }
             }, LinearLayout.LayoutParams(0, -2, 1f))
         }
-        outer.addView(tabBar, LinearLayout.LayoutParams(-1, -2))
+        outer.addView(tabBar, LinearLayout.LayoutParams(-1, -2).apply {
+            setMargins(dp(10), dp(5), dp(10), dp(7))
+        })
         return outer
     }
 
@@ -327,8 +368,14 @@ class MainActivity : AppCompatActivity() {
         tab = i
         for (k in 0 until tabBar.childCount) (tabBar.getChildAt(k) as LinearLayout).apply {
             val on = k == i
-            (getChildAt(0) as ImageView).apply { setColorFilter(if (on) col(R.color.accent) else col(R.color.muted)); background = if (on) roundBg(col(R.color.icbg), 16) else null }
-            (getChildAt(1) as TextView).apply { setTextColor(if (on) col(R.color.accent) else col(R.color.muted)); setTypeface(null, if (on) android.graphics.Typeface.BOLD else android.graphics.Typeface.NORMAL) }
+            (getChildAt(0) as ImageView).apply {
+                setColorFilter(if (on) col(R.color.accent) else col(R.color.muted))
+                background = if (on) roundBg(col(R.color.icbg), 12) else null
+            }
+            (getChildAt(1) as TextView).apply {
+                setTextColor(if (on) col(R.color.accent) else col(R.color.muted))
+                setTypeface(null, if (on) android.graphics.Typeface.BOLD else android.graphics.Typeface.NORMAL)
+            }
         }
         val v = tabViews[i] ?: when (i) { 0 -> buildHomeTab(); 1 -> buildMusicTab(); 2 -> buildPodcastTab(); else -> buildRadioTab() }.also { tabViews[i] = it }
         val base = stack.firstOrNull()?.view as? FrameLayout ?: return
@@ -352,7 +399,23 @@ class MainActivity : AppCompatActivity() {
         AppCompatDelegate.setDefaultNightMode(themeMode())
         super.onCreate(savedInstanceState)
         if (android.os.Build.VERSION.SDK_INT >= 29) window.decorView.isForceDarkAllowed = false
-        setContentView(buildChrome())
+        WindowCompat.setDecorFitsSystemWindows(window, false)
+        window.statusBarColor = android.graphics.Color.TRANSPARENT
+        window.navigationBarColor = android.graphics.Color.TRANSPARENT
+        val lightSystemBars = (resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) != android.content.res.Configuration.UI_MODE_NIGHT_YES
+        WindowInsetsControllerCompat(window, window.decorView).apply {
+            isAppearanceLightStatusBars = lightSystemBars
+            isAppearanceLightNavigationBars = lightSystemBars
+        }
+        val chrome = buildChrome()
+        ViewCompat.setOnApplyWindowInsetsListener(chrome) { view, insets ->
+            val safe = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
+            val ime = insets.getInsets(WindowInsetsCompat.Type.ime())
+            view.setPadding(0, safe.top, 0, maxOf(safe.bottom, ime.bottom))
+            insets
+        }
+        setContentView(chrome)
+        ViewCompat.requestApplyInsets(chrome)
         val base = Scr(FrameLayout(this))
         base.refresh = { when (tab) { 0 -> refreshHome?.invoke(); 1 -> refreshMusic?.invoke(); 2 -> refreshPodcasts?.invoke(); 3 -> refreshRadio?.invoke() } }
         push(base)

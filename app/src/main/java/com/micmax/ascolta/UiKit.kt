@@ -17,6 +17,29 @@ fun Context.roundBg(color: Int, radiusDp: Int = 16, stroke: Int? = null) = Gradi
     cornerRadius = dp(radiusDp).toFloat(); setColor(color); if (stroke != null) setStroke(dp(1), stroke)
 }
 
+fun Context.featureBanner(parent: LinearLayout, eyebrow: String, title: String, subtitle: String, emoji: String) {
+    val banner = LinearLayout(this).apply {
+        orientation = LinearLayout.HORIZONTAL
+        gravity = Gravity.CENTER_VERTICAL
+        background = roundBg(col(R.color.accent), 22)
+        setPadding(dp(18), dp(16), dp(16), dp(16))
+        layoutParams = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(12) }
+    }
+    val copy = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; layoutParams = LinearLayout.LayoutParams(0, -2, 1f) }
+    copy.addView(TextView(this).apply {
+        text = eyebrow.uppercase(java.util.Locale.ITALIAN); textSize = 10.5f; letterSpacing = 0.12f
+        setTypeface(typeface, android.graphics.Typeface.BOLD); setTextColor(0xFFDCE6FF.toInt())
+    })
+    copy.addView(TextView(this).apply {
+        text = title; textSize = 21f; setTypeface(typeface, android.graphics.Typeface.BOLD)
+        setTextColor(android.graphics.Color.WHITE); setPadding(0, dp(4), 0, dp(3))
+    })
+    copy.addView(TextView(this).apply { text = subtitle; textSize = 12.5f; setTextColor(0xFFE7EDFF.toInt()) })
+    banner.addView(copy)
+    banner.addView(TextView(this).apply { text = emoji; textSize = 34f; gravity = Gravity.CENTER }, LinearLayout.LayoutParams(dp(54), dp(54)))
+    parent.addView(banner)
+}
+
 fun Context.sectionLabel(parent: LinearLayout, text: String) {
     parent.addView(TextView(this).apply {
         this.text = text; textSize = 12f; letterSpacing = 0.08f; setTypeface(typeface, android.graphics.Typeface.BOLD)
@@ -32,12 +55,19 @@ fun Context.hintLabel(parent: LinearLayout, text: String) {
 fun Context.listRow(parent: LinearLayout, icon: String, title: String, sub: String?, onLong: (() -> Unit)? = null, onRemove: (() -> Unit)? = null, image: String? = null, actionIcon: String = "✕", actionLabel: String = "Togli", onClick: () -> Unit): View {
     val r = LinearLayout(this).apply {
         orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
-        background = roundBg(col(R.color.card), 16, col(R.color.stroke)); setPadding(dp(12), dp(10), dp(12), dp(10))
-        layoutParams = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(8) }
-        isClickable = true; setOnClickListener { onClick() }
+        background = roundBg(col(R.color.card), 18, col(R.color.stroke))
+        setPadding(dp(13), dp(11), dp(12), dp(11))
+        elevation = dp(1).toFloat()
+        layoutParams = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(9) }
+        isClickable = true
+        isFocusable = true
+        setOnClickListener { onClick() }
         if (onLong != null) setOnLongClickListener { onLong(); true }
     }
-    val iconBox = android.widget.FrameLayout(this).apply { background = roundBg(col(R.color.icbg), 12); clipToOutline = true }
+    val iconBox = android.widget.FrameLayout(this).apply {
+        background = roundBg(col(R.color.icbg), 14)
+        clipToOutline = true
+    }
     iconBox.addView(TextView(this).apply { text = icon; textSize = 21f; gravity = Gravity.CENTER }, android.widget.FrameLayout.LayoutParams(-1, -1))
     if (!image.isNullOrBlank()) iconBox.addView(android.widget.ImageView(this).apply { scaleType = android.widget.ImageView.ScaleType.CENTER_CROP; Img.load(image, this) }, android.widget.FrameLayout.LayoutParams(-1, -1))
     r.addView(iconBox, LinearLayout.LayoutParams(dp(46), dp(46)).apply { marginEnd = dp(12) })
@@ -70,10 +100,10 @@ fun Context.chipBar(chips: List<Pair<String, () -> Unit>>): View {
     val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; setPadding(dp(8), dp(6), dp(8), dp(6)) }
     chips.forEach { (t, f) ->
         row.addView(TextView(this).apply {
-            text = t; textSize = 13.5f; setTextColor(col(R.color.text)); setPadding(dp(13), dp(9), dp(13), dp(9))
-            background = roundBg(col(R.color.card), 18, col(R.color.stroke))
-            layoutParams = LinearLayout.LayoutParams(-2, -2).apply { marginEnd = dp(6) }
-            isClickable = true; setOnClickListener { f() }
+            text = t; textSize = 13f; setTextColor(col(R.color.text)); setPadding(dp(14), dp(11), dp(14), dp(11))
+            background = roundBg(col(R.color.icbg), 18, col(R.color.stroke))
+            layoutParams = LinearLayout.LayoutParams(-2, dp(44)).apply { marginEnd = dp(7) }
+            isClickable = true; isFocusable = true; setOnClickListener { f() }
         })
     }
     return HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false; addView(row) }
