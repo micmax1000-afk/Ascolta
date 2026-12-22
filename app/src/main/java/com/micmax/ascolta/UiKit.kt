@@ -32,12 +32,19 @@ fun Context.hintLabel(parent: LinearLayout, text: String) {
 fun Context.listRow(parent: LinearLayout, icon: String, title: String, sub: String?, onLong: (() -> Unit)? = null, onRemove: (() -> Unit)? = null, image: String? = null, actionIcon: String = "✕", actionLabel: String = "Togli", onClick: () -> Unit): View {
     val r = LinearLayout(this).apply {
         orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
-        background = roundBg(col(R.color.card), 16, col(R.color.stroke)); setPadding(dp(12), dp(10), dp(12), dp(10))
-        layoutParams = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(8) }
-        isClickable = true; setOnClickListener { onClick() }
+        background = roundBg(col(R.color.card), 18, col(R.color.stroke))
+        setPadding(dp(13), dp(11), dp(12), dp(11))
+        elevation = dp(1).toFloat()
+        layoutParams = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(9) }
+        isClickable = true
+        isFocusable = true
+        setOnClickListener { onClick() }
         if (onLong != null) setOnLongClickListener { onLong(); true }
     }
-    val iconBox = android.widget.FrameLayout(this).apply { background = roundBg(col(R.color.icbg), 12); clipToOutline = true }
+    val iconBox = android.widget.FrameLayout(this).apply {
+        background = roundBg(col(R.color.icbg), 14)
+        clipToOutline = true
+    }
     iconBox.addView(TextView(this).apply { text = icon; textSize = 21f; gravity = Gravity.CENTER }, android.widget.FrameLayout.LayoutParams(-1, -1))
     if (!image.isNullOrBlank()) iconBox.addView(android.widget.ImageView(this).apply { scaleType = android.widget.ImageView.ScaleType.CENTER_CROP; Img.load(image, this) }, android.widget.FrameLayout.LayoutParams(-1, -1))
     r.addView(iconBox, LinearLayout.LayoutParams(dp(46), dp(46)).apply { marginEnd = dp(12) })
