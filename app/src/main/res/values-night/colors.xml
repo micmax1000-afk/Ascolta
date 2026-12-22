@@ -1,9 +1,9 @@
 <resources>
-    <color name="bg">#FF10141C</color>
-    <color name="card">#FF1B2230</color>
-    <color name="text">#FFEAF0FA</color>
-    <color name="muted">#FF9AA8C2</color>
-    <color name="stroke">#FF2C3649</color>
-    <color name="accent">#FF6F94FF</color>
-    <color name="icbg">#FF26324A</color>
+    <color name="bg">#FF070D1A</color>
+    <color name="card">#FF121E33</color>
+    <color name="text">#FFF2F6FF</color>
+    <color name="muted">#FF93A7C9</color>
+    <color name="stroke">#FF22365C</color>
+    <color name="accent">#FF4D84FF</color>
+    <color name="icbg">#FF1B2C4D</color>
 </resources>

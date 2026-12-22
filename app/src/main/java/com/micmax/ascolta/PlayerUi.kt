@@ -21,7 +21,7 @@ import java.util.Locale
 
 fun clockText(ms: Long): String { val s = (ms / 1000).coerceAtLeast(0); return if (s >= 3600) "%d:%02d:%02d".format(s / 3600, s % 3600 / 60, s % 60) else "%d:%02d".format(s / 60, s % 60) }
 
-/** Il lettore a schermo intero: sfondo viola, copertina grande, comandi, velocità, timer, coda, testo (musica) e volume. */
+/** Il lettore a schermo intero: copertina a tutto schermo con titolo sopra, comandi grandi, velocità, timer, coda, testo (musica) e volume. */
 fun MainActivity.openPlayer() {
     if (nowInfo() == null) { toast("Non sta suonando niente"); return }
     val h = Handler(Looper.getMainLooper())
@@ -47,61 +47,94 @@ fun MainActivity.openPlayer() {
     mid.addView(sourceName)
     head.addView(mid, LinearLayout.LayoutParams(0, -2, 1f)); head.addView(clock)
     root.addView(head)
-    val body = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(24), dp(8), dp(24), dp(24)) }
+    val body = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(16), dp(4), dp(16), dp(28)) }
     root.addView(ScrollView(this).apply { addView(body) }, LinearLayout.LayoutParams(-1, 0, 1f))
 
-    // copertina quadrata con la nota musicale di riserva
-    val side = (resources.displayMetrics.widthPixels - dp(48)).coerceAtMost(dp(340))
+    // copertina immersiva: occupa tutta la larghezza, con sorgente, cuore e titolo sopra l'immagine
+    val side = (resources.displayMetrics.widthPixels - dp(32)).coerceAtMost(dp(460))
     val coverBox = FrameLayout(this).apply {
-        background = roundBg(0x33000000, 24)
+        background = roundBg(0x33000000, 32)
         clipToOutline = true
-        elevation = dp(8).toFloat()
+        elevation = dp(12).toFloat()
     }
     coverBox.addView(ImageView(this).apply { setImageResource(R.drawable.ic_note); setColorFilter(0x66FFFFFF); setPadding(side / 4, side / 4, side / 4, side / 4) }, FrameLayout.LayoutParams(-1, -1))
     val art = ImageView(this).apply { scaleType = ImageView.ScaleType.CENTER_CROP }
     coverBox.addView(art, FrameLayout.LayoutParams(-1, -1))
-    body.addView(coverBox, LinearLayout.LayoutParams(side, side).apply { gravity = Gravity.CENTER_HORIZONTAL; topMargin = dp(6); bottomMargin = dp(20) })
-
-    // titolo + cuore
-    val titleRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
-    val titleCol = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-    val title = TextView(this).apply { textSize = 22f; setTypeface(typeface, android.graphics.Typeface.BOLD); setTextColor(white); maxLines = 2; ellipsize = android.text.TextUtils.TruncateAt.END }
-    val sub = TextView(this).apply { textSize = 14.5f; setTextColor(soft); maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END }
-    titleCol.addView(title); titleCol.addView(sub)
-    val heart = ImageView(this).apply { setImageResource(R.drawable.ic_heart); setPadding(dp(8), dp(8), dp(8), dp(8)); contentDescription = "Preferita"; visibility = View.GONE }
-    titleRow.addView(titleCol, LinearLayout.LayoutParams(0, -2, 1f)); titleRow.addView(heart, LinearLayout.LayoutParams(dp(48), dp(48)))
-    body.addView(titleRow)
+    // velo scuro in basso, così il titolo si legge su qualsiasi copertina
+    coverBox.addView(View(this).apply {
+        background = android.graphics.drawable.GradientDrawable(
+            android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
+            intArrayOf(0x00000000, 0x00000000, 0xD9000000.toInt())
+        )
+    }, FrameLayout.LayoutParams(-1, -1))
+    // sorgente in alto a sinistra, dentro la copertina
+    val sourcePill = TextView(this).apply {
+        textSize = 12.5f; setTextColor(white); setTypeface(typeface, android.graphics.Typeface.BOLD)
+        background = roundBg(0x66000000, 20); setPadding(dp(14), dp(8), dp(14), dp(8))
+    }
+    coverBox.addView(sourcePill, FrameLayout.LayoutParams(-2, -2, Gravity.TOP or Gravity.START).apply { setMargins(dp(16), dp(16), 0, 0) })
+    // cuore in alto a destra, in un cerchio semitrasparente
+    val heart = ImageView(this).apply {
+        setImageResource(R.drawable.ic_heart); setPadding(dp(13), dp(13), dp(13), dp(13))
+        background = roundBg(0x66000000, 28); contentDescription = "Preferita"; visibility = View.GONE
+    }
+    coverBox.addView(heart, FrameLayout.LayoutParams(dp(56), dp(56), Gravity.TOP or Gravity.END).apply { setMargins(0, dp(14), dp(14), 0) })
+    // titolo e sottotitolo grandi, sopra la copertina
+    val title = TextView(this).apply { textSize = 27f; setTypeface(typeface, android.graphics.Typeface.BOLD); setTextColor(white); maxLines = 2; ellipsize = android.text.TextUtils.TruncateAt.END; setLineSpacing(0f, 1.05f) }
+    val sub = TextView(this).apply { textSize = 16f; setTextColor(0xFFD7E2F5.toInt()); maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END; setPadding(0, dp(4), 0, 0) }
+    coverBox.addView(LinearLayout(this).apply {
+        orientation = LinearLayout.VERTICAL; setPadding(dp(20), 0, dp(20), dp(18))
+        addView(title); addView(sub)
+    }, FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM))
+    body.addView(coverBox, LinearLayout.LayoutParams(-1, side).apply { gravity = Gravity.CENTER_HORIZONTAL; topMargin = dp(4); bottomMargin = dp(18) })
 
     // avanzamento
     val seek = SeekBar(this).apply {
         progressTintList = android.content.res.ColorStateList.valueOf(white); thumbTintList = android.content.res.ColorStateList.valueOf(white)
         progressBackgroundTintList = android.content.res.ColorStateList.valueOf(0x44FFFFFF)
+        minHeight = dp(36); setPadding(dp(6), dp(10), dp(6), dp(10))
     }
-    val posT = TextView(this).apply { textSize = 12.5f; setTextColor(soft) }
-    val durT = TextView(this).apply { textSize = 12.5f; setTextColor(soft); gravity = Gravity.END }
+    val posT = TextView(this).apply { textSize = 14f; setTextColor(white); setTypeface(typeface, android.graphics.Typeface.BOLD) }
+    val durT = TextView(this).apply { textSize = 14f; setTextColor(soft); gravity = Gravity.END }
     val times = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
     times.addView(posT, LinearLayout.LayoutParams(0, -2, 1f)); times.addView(durT, LinearLayout.LayoutParams(0, -2, 1f))
-    body.addView(seek, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(14) }); body.addView(times)
+    body.addView(seek, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(2) }); body.addView(times)
 
-    // comandi
-    val ctrl = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
-    fun cell(v: View, w: Int = 0, hgt: Int = 64) { ctrl.addView(v, if (w == 0) LinearLayout.LayoutParams(0, dp(hgt), 1f) else LinearLayout.LayoutParams(dp(w), dp(hgt))) }
-    fun skipBtn(res: Int, label: String, f: () -> Unit) = FrameLayout(this).apply {
-        addView(ImageView(this@openPlayer).apply { setImageResource(res); setColorFilter(white) }, FrameLayout.LayoutParams(dp(38), dp(38), Gravity.CENTER))
-        addView(TextView(this@openPlayer).apply { text = label; textSize = 9.5f; setTextColor(white); setTypeface(typeface, android.graphics.Typeface.BOLD) }, FrameLayout.LayoutParams(-2, -2, Gravity.CENTER).apply { topMargin = dp(3) })
+    // comandi grandi: precedente e successivo in cerchi, play enorme al centro
+    val ctrl = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER }
+    fun circleBtn(res: Int, desc: String, f: () -> Unit) = ImageView(this).apply {
+        setImageResource(res); setColorFilter(white); setPadding(dp(20), dp(20), dp(20), dp(20))
+        background = roundBg(0x2EFFFFFF, 40); contentDescription = desc; isClickable = true; isFocusable = true
         setOnClickListener { f() }
     }
-    fun transport(res: Int, f: () -> Unit) = ImageView(this).apply { setImageResource(res); setColorFilter(white); setPadding(dp(14), dp(14), dp(14), dp(14)); setOnClickListener { f() } }
-    val back = skipBtn(R.drawable.ic_rew, "15") { ctl?.seekBack() }
-    val prev = transport(R.drawable.ic_prev) { if (active == "web") musicWeb?.evaluateJavascript(MusicWeb.command("prev"), null) else ctl?.seekTo(0) }
-    val play = ImageView(this).apply { setImageResource(R.drawable.ic_pause); setColorFilter(0xFF241238.toInt()); setPadding(dp(18), dp(18), dp(18), dp(18)); background = roundBg(white, 40); setOnClickListener { togglePlay() } }
-    val next = transport(R.drawable.ic_next) { if (active == "web") musicWeb?.evaluateJavascript(MusicWeb.command("next"), null) else if (!playNextInQueue()) toast("La coda è vuota") }
-    val fwd = skipBtn(R.drawable.ic_fwd, "30") { ctl?.seekForward() }
-    cell(back); cell(prev); cell(play, 80, 80); cell(next); cell(fwd)
-    body.addView(ctrl, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(10) })
+    val prev = circleBtn(R.drawable.ic_prev, "Precedente") { if (active == "web") musicWeb?.evaluateJavascript(MusicWeb.command("prev"), null) else ctl?.seekTo(0) }
+    val play = ImageView(this).apply {
+        setImageResource(R.drawable.ic_pause); setColorFilter(0xFF10264A.toInt()); setPadding(dp(26), dp(26), dp(26), dp(26))
+        background = roundBg(white, 52); elevation = dp(10).toFloat(); contentDescription = "Play o pausa"; isClickable = true; isFocusable = true
+        setOnClickListener { togglePlay() }
+    }
+    val next = circleBtn(R.drawable.ic_next, "Successivo") { if (active == "web") musicWeb?.evaluateJavascript(MusicWeb.command("next"), null) else if (!playNextInQueue()) toast("La coda è vuota") }
+    ctrl.addView(prev, LinearLayout.LayoutParams(dp(76), dp(76)))
+    ctrl.addView(play, LinearLayout.LayoutParams(dp(104), dp(104)).apply { setMargins(dp(22), 0, dp(22), 0) })
+    ctrl.addView(next, LinearLayout.LayoutParams(dp(76), dp(76)))
+    body.addView(ctrl, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(16) })
+
+    // salti indietro/avanti: due grandi pulsanti a tutta larghezza (podcast e radio; nascosti per la musica web)
+    val skipRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+    fun skipPill(label: String, f: () -> Unit) = TextView(this).apply {
+        text = label; textSize = 16f; gravity = Gravity.CENTER; setTextColor(white)
+        setTypeface(typeface, android.graphics.Typeface.BOLD); background = roundBg(0x2EFFFFFF, 24)
+        setPadding(dp(12), dp(16), dp(12), dp(16)); isClickable = true; isFocusable = true
+        setOnClickListener { f() }
+    }
+    val back = skipPill("↺  15 secondi") { ctl?.seekBack() }
+    val fwd = skipPill("30 secondi  ↻") { ctl?.seekForward() }
+    skipRow.addView(back, LinearLayout.LayoutParams(0, -2, 1f).apply { marginEnd = dp(6) })
+    skipRow.addView(fwd, LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(6) })
+    body.addView(skipRow, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(16) })
 
     // pulsanti
-    val chips = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER; setPadding(0, dp(10), 0, dp(4)) }
+    val chips = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER; setPadding(0, dp(14), 0, dp(6)) }
     body.addView(android.widget.HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false; addView(chips) })
     // volume
     val am = getSystemService(android.content.Context.AUDIO_SERVICE) as android.media.AudioManager
@@ -114,8 +147,8 @@ fun MainActivity.openPlayer() {
     volRow.addView(TextView(this).apply { text = "🔈"; textSize = 18f })
     volRow.addView(vol, LinearLayout.LayoutParams(0, -2, 1f))
     volRow.addView(TextView(this).apply { text = "🔊"; textSize = 18f })
-    body.addView(volRow, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(6) })
-    val lyricsBox = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL; background = roundBg(0x1AFFFFFF, 16); setPadding(dp(12), dp(10), dp(12), dp(10)); visibility = View.GONE }
+    body.addView(volRow, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(12) })
+    val lyricsBox = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL; background = roundBg(0x1AFFFFFF, 24); setPadding(dp(16), dp(14), dp(16), dp(14)); visibility = View.GONE }
     body.addView(lyricsBox, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(14) })
 
     var lastKey = ""; var lines: List<Lyrics.Line> = emptyList(); var lineViews: List<TextView> = emptyList(); var activeLine = -2
@@ -137,7 +170,7 @@ fun MainActivity.openPlayer() {
 
     lateinit var loadLyrics: (String, String, Long) -> Unit
     fun pill(text: String, f: () -> Unit) = TextView(this).apply {
-        this.text = text; textSize = 13.5f; maxLines = 1; isSingleLine = true; setTextColor(white); setTypeface(typeface, android.graphics.Typeface.BOLD); background = roundBg(0x40FFFFFF, 20); setPadding(dp(14), dp(10), dp(14), dp(10)); setOnClickListener { f() }
+        this.text = text; textSize = 15f; maxLines = 1; isSingleLine = true; setTextColor(white); setTypeface(typeface, android.graphics.Typeface.BOLD); background = roundBg(0x40FFFFFF, 24); setPadding(dp(18), dp(13), dp(18), dp(13)); isClickable = true; isFocusable = true; setOnClickListener { f() }
         layoutParams = LinearLayout.LayoutParams(-2, -2).apply { marginStart = dp(4); marginEnd = dp(4) }
     }
     fun buildChips() {
@@ -211,6 +244,7 @@ fun MainActivity.openPlayer() {
             lastKey = key
             title.text = info.first; sub.text = info.second
             sourceName.text = if (web) "YouTube Music" else if (ctl?.currentMediaItem?.mediaId?.startsWith("radio:") == true) "Radio" else "Podcast"
+            sourcePill.text = sourceName.text
             art.setImageDrawable(null)
             if (info.third != null) Img.load(info.third!!, art)
             buildChips(); updateHeart()
@@ -219,7 +253,7 @@ fun MainActivity.openPlayer() {
             if (web && showLyrics && info.first.isNotBlank()) loadLyrics(info.first, info.second, webState.durMs / 1000)
         }
         play.setImageResource(if (isPlayingNow()) R.drawable.ic_pause else R.drawable.ic_play)
-        back.visibility = if (web) View.INVISIBLE else View.VISIBLE; fwd.visibility = if (web) View.INVISIBLE else View.VISIBLE
+        skipRow.visibility = if (web) View.GONE else View.VISIBLE
         val c = ctl
         val pos: Long; val dur: Long; val live: Boolean
         if (web) { pos = webState.posMs; dur = webState.durMs; live = false }

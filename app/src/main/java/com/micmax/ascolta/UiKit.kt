@@ -160,19 +160,37 @@ fun Context.progressBar(frac: Double, color: Int): View = android.widget.FrameLa
 
 /** Una foto da internet (si scarica da sola e resta in memoria). */
 object Img {
-    private val cache = object : android.util.LruCache<String, android.graphics.Bitmap>(12) {}
-    private val exec = java.util.concurrent.Executors.newFixedThreadPool(2)
+    private val cache = object : android.util.LruCache<String, android.graphics.Bitmap>(24) {}
+    private val exec = java.util.concurrent.Executors.newFixedThreadPool(3)
+
+    private fun fetch(url: String): android.graphics.Bitmap? = runCatching {
+        val c = java.net.URL(url).openConnection() as java.net.HttpURLConnection
+        c.connectTimeout = 8000; c.readTimeout = 12000
+        c.instanceFollowRedirects = true
+        c.setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android) Ascolta/1.4")
+        if (c.responseCode !in 200..299) return@runCatching null
+        c.inputStream.use { android.graphics.BitmapFactory.decodeStream(it) }
+    }.getOrNull()
+
     fun load(url: String, into: android.widget.ImageView) {
         into.tag = url
+        into.visibility = android.view.View.VISIBLE
         cache.get(url)?.let { into.setImageBitmap(it); return }
         exec.execute {
-            val b = runCatching {
-                val c = java.net.URL(url).openConnection() as java.net.HttpURLConnection
-                c.connectTimeout = 10000; c.readTimeout = 15000
-                c.inputStream.use { android.graphics.BitmapFactory.decodeStream(it) }
-            }.getOrNull() ?: return@execute
+            var b = fetch(url)
+            // molte icone radio sono .ico (Android non le decodifica) o http: riprova in https e col servizio favicon
+            if (b == null && url.startsWith("http://")) b = fetch("https://" + url.removePrefix("http://"))
+            if (b == null) {
+                val host = runCatching { java.net.URI(url).host }.getOrNull()
+                if (!host.isNullOrBlank()) b = fetch("https://www.google.com/s2/favicons?domain=$host&sz=128")
+            }
+            if (b == null) {
+                // niente logo: nascondi l'overlay, sotto resta il monogramma/icona di riserva
+                into.post { if (into.tag == url) into.visibility = android.view.View.GONE }
+                return@execute
+            }
             cache.put(url, b)
-            into.post { if (into.tag == url) into.setImageBitmap(b) }
+            into.post { if (into.tag == url) { into.visibility = android.view.View.VISIBLE; into.setImageBitmap(b) } }
         }
     }
 }
