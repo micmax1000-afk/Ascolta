@@ -321,11 +321,25 @@ private fun MainActivity.categoryGrid(body: LinearLayout) {
     val grid = android.widget.GridLayout(this).apply { columnCount = 2 }
     AudioRepository.CATEGORIES.forEach { (emoji, name, code) ->
         grid.addView(LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; background = roundBg(col(R.color.card), 16, col(R.color.stroke)); setPadding(dp(12), dp(14), dp(8), dp(14))
-            addView(TextView(this@categoryGrid).apply { text = emoji; textSize = 20f }, LinearLayout.LayoutParams(dp(34), -2))
-            addView(TextView(this@categoryGrid).apply { text = name; textSize = 14.5f; setTextColor(col(R.color.text)); setTypeface(typeface, android.graphics.Typeface.BOLD); maxLines = 2 })
+            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
+            background = roundBg(col(R.color.card), 18, col(R.color.stroke))
+            setPadding(dp(14), dp(12), dp(10), dp(12))
+            minimumHeight = dp(68)
+            elevation = dp(2).toFloat()
+            isClickable = true
+            isFocusable = true
+            addView(TextView(this@categoryGrid).apply {
+                text = emoji; textSize = 22f; gravity = Gravity.CENTER
+                background = roundBg(col(R.color.icbg), 12)
+                layoutParams = LinearLayout.LayoutParams(dp(40), dp(40)).apply { marginEnd = dp(10) }
+            })
+            addView(LinearLayout(this@categoryGrid).apply {
+                orientation = LinearLayout.VERTICAL
+                addView(TextView(this@categoryGrid).apply { text = name; textSize = 14.5f; setTextColor(col(R.color.text)); setTypeface(typeface, android.graphics.Typeface.BOLD); maxLines = 2 })
+                addView(TextView(this@categoryGrid).apply { text = "Esplora"; textSize = 11.5f; setTextColor(col(R.color.muted)); setPadding(0, dp(2), 0, 0) })
+            }, LinearLayout.LayoutParams(0, -2, 1f))
             setOnClickListener { openPodcastList("$emoji $name") { repo.topByGenre(code.first, code.second) } }
-        }, android.widget.GridLayout.LayoutParams().apply { width = 0; columnSpec = android.widget.GridLayout.spec(android.widget.GridLayout.UNDEFINED, 1f); setMargins(dp(4), dp(4), dp(4), dp(4)) })
+        }, android.widget.GridLayout.LayoutParams().apply { width = 0; columnSpec = android.widget.GridLayout.spec(android.widget.GridLayout.UNDEFINED, 1f); setMargins(dp(5), dp(5), dp(5), dp(5)) })
     }
     body.addView(grid)
 }
