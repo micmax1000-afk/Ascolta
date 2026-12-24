@@ -391,7 +391,7 @@ fun createMusicWebView(c: Context, initialUrl: String, cb: MusicWebCallbacks): W
         // layout da telefono vero: niente pagina desktop rimpicciolita, bersagli grandi da toccare
         loadWithOverviewMode = false; useWideViewPort = false
         setSupportZoom(true); builtInZoomControls = false; displayZoomControls = false
-        textZoom = 110
+        textZoom = 100
     }
     CookieManager.getInstance().setAcceptThirdPartyCookies(w, true)
     w.isFocusable = true; w.isFocusableInTouchMode = true
