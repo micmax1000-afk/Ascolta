@@ -105,8 +105,7 @@ object MusicWeb {
     'ytmusic-app-install-banner-renderer,ytm-app-install-banner-renderer,.ytmusic-app-install-banner{display:none!important}',
     // tocchi facili: niente ritardo/zoom al doppio tocco, bersagli più grandi
     '*{-webkit-tap-highlight-color:transparent}',
-    'html,body{touch-action:manipulation}',
-    'button,[role="button"],a{min-height:44px}'
+    'html,body{touch-action:manipulation}'
   ];
   function addCss() {
     if (document.getElementById('as-css')) return;
@@ -392,7 +391,6 @@ fun createMusicWebView(c: Context, initialUrl: String, cb: MusicWebCallbacks): W
         // layout da telefono vero: niente pagina desktop rimpicciolita, bersagli grandi da toccare
         loadWithOverviewMode = false; useWideViewPort = false
         setSupportZoom(true); builtInZoomControls = false; displayZoomControls = false
-        textZoom = 110
     }
     CookieManager.getInstance().setAcceptThirdPartyCookies(w, true)
     w.isFocusable = true; w.isFocusableInTouchMode = true
