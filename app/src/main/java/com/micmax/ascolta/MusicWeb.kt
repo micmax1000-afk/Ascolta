@@ -106,7 +106,7 @@ object MusicWeb {
     // tocchi facili: niente ritardo/zoom al doppio tocco, bersagli più grandi
     '*{-webkit-tap-highlight-color:transparent}',
     'html,body{touch-action:manipulation}',
-    'button,[role="button"],a{min-height:44px}'
+    'button,[role="button"]{min-height:44px}'
   ];
   function addCss() {
     if (document.getElementById('as-css')) return;
@@ -396,12 +396,6 @@ fun createMusicWebView(c: Context, initialUrl: String, cb: MusicWebCallbacks): W
     }
     CookieManager.getInstance().setAcceptThirdPartyCookies(w, true)
     w.isFocusable = true; w.isFocusableInTouchMode = true
-    w.setOnTouchListener { v, e ->
-        // il tocco va alla pagina: nessun genitore deve rubarlo per scorrere
-        v.parent?.requestDisallowInterceptTouchEvent(true)
-        if (e.action == android.view.MotionEvent.ACTION_DOWN && !v.hasFocus()) v.requestFocus()
-        false
-    }
     w.webViewClient = object : WebViewClient() {
         override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
             val u = request.url.toString()

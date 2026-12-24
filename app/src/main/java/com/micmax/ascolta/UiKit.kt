@@ -106,7 +106,11 @@ fun Context.chipBar(chips: List<Pair<String, () -> Unit>>): View {
             isClickable = true; isFocusable = true; setOnClickListener { f() }
         })
     }
-    return HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false; addView(row) }
+    return HorizontalScrollView(this).apply {
+        isHorizontalScrollBarEnabled = false
+        layoutParams = LinearLayout.LayoutParams(-1, dp(56))
+        addView(row)
+    }
 }
 
 fun Context.primaryButton(text: String, onClick: () -> Unit) = TextView(this).apply {
