@@ -288,54 +288,7 @@ fun MainActivity.buildMusicTab(): View {
     val w = musicWebView()
     (w.parent as? android.view.ViewGroup)?.removeView(w)
 
-    // ricerca nativa compatta in alto: pillola, dettatura vocale e tasto Cerca
-    val searchField = field("Cerca musica, artisti, album…", null).apply {
-        setSingleLine(); imeOptions = android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH
-        textSize = 16f; setTextColor(col(R.color.text)); setHintTextColor(col(R.color.muted))
-        background = roundBg(col(R.color.icbg), 28); gravity = Gravity.CENTER_VERTICAL
-        setPadding(dp(18), 0, dp(12), 0)
-        setOnEditorActionListener { _, _, _ -> searchMusic(text.toString()); true }
-    }
-    val searchRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; setPadding(dp(12), dp(6), dp(12), dp(2)) }
-    searchRow.addView(searchField, LinearLayout.LayoutParams(0, dp(52), 1f))
-    searchRow.addView(TextView(this).apply {
-        text = "🎤"; textSize = 20f; gravity = Gravity.CENTER; contentDescription = "Cerca con la voce"
-        background = roundBg(col(R.color.icbg), 26); isClickable = true; isFocusable = true
-        setOnClickListener { startVoiceSearch() }
-    }, LinearLayout.LayoutParams(dp(52), dp(52)).apply { marginStart = dp(8) })
-    searchRow.addView(MaterialButton(this).apply {
-        text = "Cerca"; isAllCaps = false; textSize = 16f; cornerRadius = dp(26)
-        setOnClickListener { searchMusic(searchField.text.toString()) }
-    }, LinearLayout.LayoutParams(-2, dp(52)).apply { marginStart = dp(8) })
-    root.addView(searchRow, LinearLayout.LayoutParams(-1, dp(60)))
-
-    // cronologia locale delle ricerche (tocca per cercare di nuovo, ✕ per svuotarla)
-    val historyBox = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-    root.addView(historyBox)
-    var lastHistoryKey: String? = null
-    fun renderHistory() {
-        val searches = MusicStore.searches(this)
-        val key = searches.joinToString("|")
-        if (key == lastHistoryKey) return
-        lastHistoryKey = key
-        historyBox.removeAllViews()
-        if (searches.isNotEmpty()) historyBox.addView(chipBar(
-            searches.take(8).map { q -> "🕘 $q" to { searchField.setText(q); searchMusic(q) } } +
-                listOf("✕ Svuota" to { MusicStore.clearSearches(this); renderHistory() })
-        ))
-    }
-
-    // scorciatoie native: una sola riga orizzontale in alto, etichette pulite senza emoji
-    root.addView(chipBar(
-        MusicLinks.SHORTCUTS.map { (label, url) -> label.replace(Regex("^[^A-Za-zÀ-ÿ]+"), "") to { openMusicUrl(url) } } + listOf(
-            "Indietro" to { if (w.canGoBack()) w.goBack() },
-            "Inizio" to { openMusicUrl(YT_MUSIC_HOME) },
-            "Ricarica" to { musicErrorUrl = null; w.reload() },
-            "Fissa in Per te" to { pinCurrentMusic() },
-            "Lettore" to { if (nowInfo() != null) openPlayer() else toast("Fai partire prima una canzone") }
-        )
-    ))
-
+    // niente sopra la pagina: solo YouTube Music, con salto pubblicità
     // barra di caricamento sottile
     val progress = android.widget.ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
         max = 100; progress = 100; visibility = View.GONE
@@ -383,7 +336,6 @@ fun MainActivity.buildMusicTab(): View {
         errorBox.visibility = if (musicErrorUrl != null) View.VISIBLE else View.GONE
         val st = MusicStore.adStats(this)
         diag.text = if (st.count > 0) "📺 Pubblicità saltate: ${st.count} · circa ${clockText(st.savedSec * 1000)} risparmiati" else "📺 Le pubblicità vengono saltate da sole"
-        renderHistory()
     }
     refreshMusic = { render() }
     render()
