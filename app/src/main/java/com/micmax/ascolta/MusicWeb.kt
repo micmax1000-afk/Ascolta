@@ -105,8 +105,7 @@ object MusicWeb {
     'ytmusic-app-install-banner-renderer,ytm-app-install-banner-renderer,.ytmusic-app-install-banner{display:none!important}',
     // tocchi facili: niente ritardo/zoom al doppio tocco, bersagli più grandi
     '*{-webkit-tap-highlight-color:transparent}',
-    'html,body{touch-action:manipulation}',
-    'button,[role="button"]{min-height:44px}'
+    'html,body{touch-action:manipulation}'
   ];
   function addCss() {
     if (document.getElementById('as-css')) return;
