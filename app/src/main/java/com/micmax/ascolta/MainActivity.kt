@@ -276,6 +276,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var miniTitle: TextView
     private lateinit var miniSub: TextView
     private lateinit var miniPlay: ImageView
+    private lateinit var miniProgress: android.widget.ProgressBar
 
     /** Titolo, sottotitolo e copertina di quello che suona. */
     fun nowInfo(): Triple<String, String, String?>? = when (active) {
@@ -289,11 +290,16 @@ class MainActivity : AppCompatActivity() {
         val info = nowInfo()
         val onPlayer = stack.lastOrNull()?.isPlayer == true
         mini.visibility = if (info == null || onPlayer) View.GONE else View.VISIBLE
+        (mini.parent as? View)?.visibility = mini.visibility
         if (info == null) return
         miniTitle.text = info.first.ifBlank { "In riproduzione" }
         miniSub.text = info.second + if (sleepAt > 0) " · 😴" else ""
         miniPlay.setImageResource(if (isPlayingNow()) R.drawable.ic_pause else R.drawable.ic_play)
         if (info.third != null) Img.load(info.third!!, miniArt) else miniArt.setImageDrawable(null)
+        val dur = if (active == "web") webState.durMs else ctl?.duration ?: 0L
+        val pos = if (active == "web") webState.posMs else ctl?.currentPosition ?: 0L
+        miniProgress.visibility = if (dur > 0) View.VISIBLE else View.GONE
+        if (dur > 0) miniProgress.progress = (pos * 1000 / dur).toInt().coerceIn(0, 1000)
     }
 
     private fun buildChrome(): LinearLayout {
@@ -327,7 +333,15 @@ class MainActivity : AppCompatActivity() {
             setOnClickListener { togglePlay() }
         }
         mini.addView(miniPlay, LinearLayout.LayoutParams(dp(52), dp(52)))
-        outer.addView(mini, LinearLayout.LayoutParams(-1, -2).apply { setMargins(dp(12), dp(6), dp(12), dp(7)) })
+        val miniWrap = FrameLayout(this)
+        miniWrap.addView(mini, FrameLayout.LayoutParams(-1, -2))
+        miniProgress = android.widget.ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
+            max = 1000; progress = 0; visibility = View.GONE
+            progressTintList = android.content.res.ColorStateList.valueOf(android.graphics.Color.WHITE)
+            progressBackgroundTintList = android.content.res.ColorStateList.valueOf(0x44FFFFFF)
+        }
+        miniWrap.addView(miniProgress, FrameLayout.LayoutParams(-1, dp(4), Gravity.BOTTOM).apply { setMargins(dp(14), 0, dp(14), dp(2)) })
+        outer.addView(miniWrap, LinearLayout.LayoutParams(-1, -2).apply { setMargins(dp(12), dp(6), dp(12), dp(7)) })
         tabBar = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER

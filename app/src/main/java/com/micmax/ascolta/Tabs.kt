@@ -73,6 +73,27 @@ fun MainActivity.buildHomeTab(): View {
         val pins = MusicStore.pins(this)
         val music = MusicStore.recents(this).take(8)
 
+        val hour = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY)
+        body.addView(TextView(this).apply {
+            text = when (hour) { in 5..11 -> "Buongiorno"; in 12..17 -> "Buon pomeriggio"; in 18..22 -> "Buonasera"; else -> "Buonanotte" }
+            textSize = 28f; setTypeface(typeface, android.graphics.Typeface.BOLD); setTextColor(col(R.color.text))
+        })
+        body.addView(TextView(this).apply {
+            text = "Cosa ascoltiamo?"; textSize = 15f; setTextColor(col(R.color.muted)); setPadding(0, dp(2), 0, dp(14))
+        })
+        body.addView(LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            listOf(Triple("Musica", 1, true), Triple("Podcast", 2, false), Triple("Radio", 3, false)).forEach { (label, tab, primary) ->
+                addView(TextView(this@buildHomeTab).apply {
+                    text = label; textSize = 15f; gravity = Gravity.CENTER
+                    setTypeface(typeface, android.graphics.Typeface.BOLD)
+                    setTextColor(if (primary) android.graphics.Color.WHITE else col(R.color.text))
+                    background = roundBg(if (primary) col(R.color.accent) else col(R.color.icbg), 24)
+                    setPadding(0, dp(12), 0, dp(12)); isClickable = true; isFocusable = true
+                    setOnClickListener { showTab(tab) }
+                }, LinearLayout.LayoutParams(0, -2, 1f).apply { marginEnd = dp(8) })
+            }
+        }, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(14) })
         body.addView(TextView(this).apply {
             text = "Cerca un podcast"; textSize = 15f; setTextColor(col(R.color.muted))
             background = roundBg(col(R.color.icbg), 28); setPadding(dp(20), dp(14), dp(20), dp(14))
@@ -89,8 +110,25 @@ fun MainActivity.buildHomeTab(): View {
         }
 
         if (queue.isNotEmpty()) listRow(body, "≡", "In coda: ${queue.size}", null) { openQueue() }
-        if (recent.isNotEmpty()) shelf(body, "Riprendi i podcast") { row ->
-            recent.forEach { e -> tile(row, e.artwork, R.drawable.ic_tab_mic, e.title, e.podcastTitle, { episodeMenu(e) }) { playEpisode(e) } }
+        if (recent.isNotEmpty()) {
+            title(body, "Riprendi i podcast")
+            recent.take(4).forEach { e ->
+                val row = LinearLayout(this).apply {
+                    orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
+                    background = roundBg(col(R.color.card), 20, col(R.color.stroke)); setPadding(dp(12), dp(12), dp(12), dp(12))
+                    layoutParams = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(10) }
+                    isClickable = true; isFocusable = true; setOnClickListener { playEpisode(e) }
+                    setOnLongClickListener { episodeMenu(e); true }
+                }
+                row.addView(cover(e.artwork, R.drawable.ic_tab_mic, 14, e.podcastTitle), LinearLayout.LayoutParams(dp(64), dp(64)).apply { marginEnd = dp(12) })
+                val txt = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+                txt.addView(TextView(this).apply { text = e.title; textSize = 15.5f; maxLines = 2; ellipsize = android.text.TextUtils.TruncateAt.END; setTypeface(typeface, android.graphics.Typeface.BOLD); setTextColor(col(R.color.text)) })
+                txt.addView(TextView(this).apply { text = listOf(e.podcastTitle, minutesLeft(this@buildHomeTab, e)).filter { it.isNotBlank() }.joinToString(" · "); textSize = 12.5f; maxLines = 1; setTextColor(col(R.color.muted)); setPadding(0, dp(3), 0, 0) })
+                val dur = e.durationSec * 1000L; val pos = AudioStore.position(this, e.id)
+                if (dur > 0 && pos > 0) txt.addView(progressBar(pos.toDouble() / dur, col(R.color.accent)))
+                row.addView(txt, LinearLayout.LayoutParams(0, -2, 1f))
+                body.addView(row)
+            }
         }
         val favs = repo.favoriteStations()
         val stations = (listOfNotNull(last) + favs).distinctBy { it.name }.take(12)
@@ -106,7 +144,28 @@ fun MainActivity.buildHomeTab(): View {
         val eps = repo.cachedEpisodes().filter { !AudioStore.isFinished(this, it.id) }.take(8)
         if (eps.isNotEmpty()) {
             title(body, "Nuove puntate")
-            eps.forEach { e -> listRow(body, "🎙", e.title, episodeSub(this, e), { episodeMenu(e) }, { episodeMenu(e) }, image = e.artwork, actionIcon = "⋮", actionLabel = "Altre azioni") { playEpisode(e) } }
+            eps.forEach { e ->
+                val row = LinearLayout(this).apply {
+                    orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
+                    background = roundBg(col(R.color.card), 20, col(R.color.stroke)); setPadding(dp(12), dp(10), dp(8), dp(10))
+                    layoutParams = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(10) }
+                    isClickable = true; isFocusable = true; setOnClickListener { playEpisode(e) }
+                    setOnLongClickListener { episodeMenu(e); true }
+                }
+                row.addView(cover(e.artwork, R.drawable.ic_tab_mic, 14, e.podcastTitle), LinearLayout.LayoutParams(dp(58), dp(58)).apply { marginEnd = dp(12) })
+                val txt = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+                txt.addView(TextView(this).apply { text = e.title; textSize = 15f; maxLines = 2; ellipsize = android.text.TextUtils.TruncateAt.END; setTypeface(typeface, android.graphics.Typeface.BOLD); setTextColor(col(R.color.text)) })
+                txt.addView(TextView(this).apply { text = episodeSub(this@buildHomeTab, e); textSize = 12.5f; maxLines = 1; setTextColor(col(R.color.muted)); setPadding(0, dp(3), 0, 0) })
+                row.addView(txt, LinearLayout.LayoutParams(0, -2, 1f))
+                fun quick(glyph: String, label: String, action: () -> Unit) = TextView(this).apply {
+                    text = glyph; textSize = 19f; gravity = Gravity.CENTER; contentDescription = label
+                    background = roundBg(col(R.color.icbg), 22); isClickable = true; isFocusable = true
+                    setOnClickListener { action() }
+                }
+                row.addView(quick("＋", "Ascolta dopo") { AudioQueue.add(this, e); toast("Aggiunta alla coda") }, LinearLayout.LayoutParams(dp(44), dp(44)).apply { marginStart = dp(6) })
+                row.addView(quick("⬇", "Scarica") { toast(if (repo.isDownloaded(e)) "Già scaricata" else if (PodcastAuto.download(this, e)) "Scarico…" else "Non riesco a scaricare") }, LinearLayout.LayoutParams(dp(44), dp(44)).apply { marginStart = dp(6) })
+                body.addView(row)
+            }
         }
         if (repo.subscriptions().isNotEmpty()) primaryButton("Aggiorna le puntate") {
             toast("Cerco le novità…"); io.execute { repo.refreshEpisodes(); runOnUiThread { render() } }
@@ -125,10 +184,12 @@ private fun MainActivity.title(parent: LinearLayout, text: String) {
     })
 }
 
-private fun MainActivity.cover(image: String?, icon: Int, radius: Int, label: String? = null): FrameLayout = FrameLayout(this).apply {
+private fun MainActivity.cover(image: String?, icon: Int, radius: Int, label: String? = null, logo: Boolean = false): FrameLayout = FrameLayout(this).apply {
+    val palette = intArrayOf(0xFF1D4E9E.toInt(), 0xFF145A78.toInt(), 0xFF5A328C.toInt(), 0xFFA04628.toInt(), 0xFF287850.toInt(), 0xFF78285A.toInt())
+    val seed = kotlin.math.abs(label.orEmpty().hashCode())
     background = android.graphics.drawable.GradientDrawable(
         android.graphics.drawable.GradientDrawable.Orientation.TL_BR,
-        intArrayOf(col(R.color.accent), 0xFF10264A.toInt())
+        intArrayOf(palette[seed % palette.size], 0xFF10264A.toInt())
     ).apply { cornerRadius = dp(radius).toFloat() }
     clipToOutline = true
     val initials = label.orEmpty().split(' ', '-', '_').filter { it.isNotBlank() }.take(2)
@@ -138,11 +199,16 @@ private fun MainActivity.cover(image: String?, icon: Int, radius: Int, label: St
         setTypeface(typeface, android.graphics.Typeface.BOLD); setTextColor(0xCCFFFFFF.toInt())
     }, FrameLayout.LayoutParams(-1, -1))
     addView(android.widget.ImageView(context).apply { setImageResource(icon); setColorFilter(0x99FFFFFF.toInt()) }, FrameLayout.LayoutParams(dp(30), dp(30), Gravity.BOTTOM or Gravity.END).apply { setMargins(0, 0, dp(8), dp(8)) })
-    if (!image.isNullOrBlank()) addView(android.widget.ImageView(context).apply { scaleType = android.widget.ImageView.ScaleType.CENTER_CROP; Img.load(image, this) }, FrameLayout.LayoutParams(-1, -1))
+    if (!image.isNullOrBlank()) addView(android.widget.ImageView(context).apply {
+        // i loghi radio spesso sono scuri/trasparenti: piastra bianca e immagine intera, così si vedono sempre
+        if (logo) { setBackgroundColor(android.graphics.Color.WHITE); setPadding(dp(10), dp(10), dp(10), dp(10)); scaleType = android.widget.ImageView.ScaleType.FIT_CENTER }
+        else scaleType = android.widget.ImageView.ScaleType.CENTER_CROP
+        Img.load(image, this)
+    }, FrameLayout.LayoutParams(-1, -1))
 }
 
 private fun MainActivity.hero(parent: LinearLayout, image: String?, icon: Int, name: String, sub: String, onClick: () -> Unit) {
-    val card = cover(image, icon, 24, name)
+    val card = cover(image, icon, 24, name, logo = icon == R.drawable.ic_tab_radio)
     card.addView(LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL; setPadding(dp(18), dp(36), dp(18), dp(16))
         background = android.graphics.drawable.GradientDrawable(android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(0, 0xEE000000.toInt()))
@@ -165,7 +231,7 @@ private fun MainActivity.tile(row: LinearLayout, image: String?, icon: Int, name
         orientation = LinearLayout.VERTICAL; isClickable = true; isFocusable = true; setOnClickListener { onClick() }
         if (onLong != null) setOnLongClickListener { onLong(); true }
     }
-    box.addView(cover(image, icon, 16, name), LinearLayout.LayoutParams(dp(140), dp(140)))
+    box.addView(cover(image, icon, 16, name, logo = icon == R.drawable.ic_tab_radio), LinearLayout.LayoutParams(dp(140), dp(140)))
     box.addView(TextView(this).apply { text = name; textSize = 14f; maxLines = 2; ellipsize = android.text.TextUtils.TruncateAt.END; setTextColor(col(R.color.text)); setPadding(0, dp(8), 0, 0) })
     box.addView(TextView(this).apply { text = sub; textSize = 12f; maxLines = 1; setTextColor(col(R.color.muted)) })
     row.addView(box, LinearLayout.LayoutParams(dp(140), -2).apply { marginEnd = dp(14) })
@@ -184,7 +250,7 @@ private fun MainActivity.coverGrid(parent: LinearLayout, items: List<Triple<Stri
             setOnClickListener { onClick(i) }
             if (onLong != null) setOnLongClickListener { onLong(i); true }
         }
-        val box = cover(image, icon, 18, name)
+        val box = cover(image, icon, 18, name, logo = icon == R.drawable.ic_tab_radio)
         if (badge != null) box.addView(TextView(this).apply {
             text = badge; textSize = 9.5f; setTextColor(android.graphics.Color.WHITE)
             setTypeface(typeface, android.graphics.Typeface.BOLD); background = roundBg(0xCCB3261E.toInt(), 10)
@@ -259,14 +325,14 @@ fun MainActivity.buildMusicTab(): View {
         ))
     }
 
-    // scorciatoie native e comandi della pagina
+    // scorciatoie native: una sola riga orizzontale in alto, etichette pulite senza emoji
     root.addView(chipBar(
-        MusicLinks.SHORTCUTS.map { (label, url) -> label to { openMusicUrl(url) } } + listOf(
-            "‹ Indietro" to { if (w.canGoBack()) w.goBack() },
-            "🏠 Inizio" to { openMusicUrl(YT_MUSIC_HOME) },
-            "⟳ Ricarica" to { musicErrorUrl = null; w.reload() },
-            "📌 Fissa in Per te" to { pinCurrentMusic() },
-            "⛶ Lettore" to { if (nowInfo() != null) openPlayer() else toast("Fai partire prima una canzone") }
+        MusicLinks.SHORTCUTS.map { (label, url) -> label.replace(Regex("^[^A-Za-zÀ-ÿ]+"), "") to { openMusicUrl(url) } } + listOf(
+            "Indietro" to { if (w.canGoBack()) w.goBack() },
+            "Inizio" to { openMusicUrl(YT_MUSIC_HOME) },
+            "Ricarica" to { musicErrorUrl = null; w.reload() },
+            "Fissa in Per te" to { pinCurrentMusic() },
+            "Lettore" to { if (nowInfo() != null) openPlayer() else toast("Fai partire prima una canzone") }
         )
     ))
 
