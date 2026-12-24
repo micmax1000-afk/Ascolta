@@ -102,7 +102,11 @@ object MusicWeb {
   var cssRules = [
     '.ytp-ad-overlay-container,.ytp-ad-image-overlay,ytm-promoted-sparkles-web-renderer,ytm-companion-ad-renderer,ytm-promoted-video-renderer,ad-slot-renderer,ytd-ad-slot-renderer,#player-ads,#masthead-ad{display:none!important}',
     'ytmusic-mealbar-promo-renderer,ytm-mealbar-promo-renderer,ytmusic-banner-promo-renderer,ytm-banner-promo-renderer{display:none!important}',
-    'ytmusic-app-install-banner-renderer,ytm-app-install-banner-renderer,.ytmusic-app-install-banner{display:none!important}'
+    'ytmusic-app-install-banner-renderer,ytm-app-install-banner-renderer,.ytmusic-app-install-banner{display:none!important}',
+    // tocchi facili: niente ritardo/zoom al doppio tocco, bersagli più grandi
+    '*{-webkit-tap-highlight-color:transparent}',
+    'html,body{touch-action:manipulation}',
+    'button,[role="button"],a{min-height:44px}'
   ];
   function addCss() {
     if (document.getElementById('as-css')) return;
@@ -385,9 +389,19 @@ fun createMusicWebView(c: Context, initialUrl: String, cb: MusicWebCallbacks): W
         domStorageEnabled = true
         mediaPlaybackRequiresUserGesture = false
         userAgentString = android.webkit.WebSettings.getDefaultUserAgent(c)
-        loadWithOverviewMode = true; useWideViewPort = true
+        // layout da telefono vero: niente pagina desktop rimpicciolita, bersagli grandi da toccare
+        loadWithOverviewMode = false; useWideViewPort = false
+        setSupportZoom(true); builtInZoomControls = false; displayZoomControls = false
+        textZoom = 110
     }
     CookieManager.getInstance().setAcceptThirdPartyCookies(w, true)
+    w.isFocusable = true; w.isFocusableInTouchMode = true
+    w.setOnTouchListener { v, e ->
+        // il tocco va alla pagina: nessun genitore deve rubarlo per scorrere
+        v.parent?.requestDisallowInterceptTouchEvent(true)
+        if (e.action == android.view.MotionEvent.ACTION_DOWN && !v.hasFocus()) v.requestFocus()
+        false
+    }
     w.webViewClient = object : WebViewClient() {
         override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
             val u = request.url.toString()
