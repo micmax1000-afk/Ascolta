@@ -99,10 +99,10 @@ object MusicWeb {
 
   // pulizia: annunci grafici, inviti a Premium e a installare l'app. Regole separate:
   // se un selettore non piace al browser, cade solo la sua regola e non tutto il foglio.
+  // Prova tocco 2 (diagnostica): niente regole anti-pubblicità/banner e niente
+  // salto/chiusura automatica sotto, per vedere se un overlay pubblicitario
+  // rimasto sopra la pagina si prende i tocchi. Da ripristinare dopo la prova.
   var cssRules = [
-    '.ytp-ad-overlay-container,.ytp-ad-image-overlay,ytm-promoted-sparkles-web-renderer,ytm-companion-ad-renderer,ytm-promoted-video-renderer,ad-slot-renderer,ytd-ad-slot-renderer,#player-ads,#masthead-ad{display:none!important}',
-    'ytmusic-mealbar-promo-renderer,ytm-mealbar-promo-renderer,ytmusic-banner-promo-renderer,ytm-banner-promo-renderer{display:none!important}',
-    'ytmusic-app-install-banner-renderer,ytm-app-install-banner-renderer,.ytmusic-app-install-banner{display:none!important}',
     // tocchi facili: niente ritardo/zoom al doppio tocco, bersagli più grandi
     '*{-webkit-tap-highlight-color:transparent}',
     'html,body{touch-action:manipulation}'
@@ -371,7 +371,7 @@ object MusicWeb {
   // Durante la pubblicità non si riferisce lo stato: nel lettore restano titolo e copertina della canzone.
   function loop() {
     var ad = false;
-    try { watchPlayer(); ad = adCheck(); nagCheck(); if (!ad) report(); } catch (e) {}
+    try { report(); } catch (e) {} // Prova tocco 2: watchPlayer/adCheck/nagCheck spenti
     setTimeout(loop, ad ? 100 : 500);
   }
   loop();
@@ -391,7 +391,7 @@ fun createMusicWebView(c: Context, initialUrl: String, cb: MusicWebCallbacks): W
         // layout da telefono vero: niente pagina desktop rimpicciolita, bersagli grandi da toccare
         loadWithOverviewMode = false; useWideViewPort = false
         setSupportZoom(true); builtInZoomControls = false; displayZoomControls = false
-        textZoom = 100
+        textZoom = 110
     }
     CookieManager.getInstance().setAcceptThirdPartyCookies(w, true)
     w.isFocusable = true; w.isFocusableInTouchMode = true
