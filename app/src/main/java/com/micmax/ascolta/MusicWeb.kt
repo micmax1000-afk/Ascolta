@@ -99,9 +99,9 @@ object MusicWeb {
 
   // pulizia: annunci grafici, inviti a Premium e a installare l'app. Regole separate:
   // se un selettore non piace al browser, cade solo la sua regola e non tutto il foglio.
-  // Prova tocco 2 (diagnostica): niente regole anti-pubblicità/banner e niente
-  // salto/chiusura automatica sotto, per vedere se un overlay pubblicitario
-  // rimasto sopra la pagina si prende i tocchi. Da ripristinare dopo la prova.
+  // Prova tocco 3 (diagnostica): salto pubblicità riattivo (watchPlayer/adCheck
+  // nel loop), ma niente regole anti-banner qui e niente nagCheck: la Prova 2
+  // senza gestione pubblicità ha sbloccato i tocchi, ora si isola il colpevole.
   var cssRules = [
     // tocchi facili: niente ritardo/zoom al doppio tocco, bersagli più grandi
     '*{-webkit-tap-highlight-color:transparent}',
@@ -371,7 +371,7 @@ object MusicWeb {
   // Durante la pubblicità non si riferisce lo stato: nel lettore restano titolo e copertina della canzone.
   function loop() {
     var ad = false;
-    try { report(); } catch (e) {} // Prova tocco 2: watchPlayer/adCheck/nagCheck spenti
+    try { watchPlayer(); ad = adCheck(); if (!ad) report(); } catch (e) {} // Prova tocco 3: nagCheck resta spento
     setTimeout(loop, ad ? 100 : 500);
   }
   loop();
